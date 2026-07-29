@@ -5,9 +5,11 @@ This record supersedes any conflicting scope in the earlier v1.1 PRD and technic
 ## Product behavior
 
 - Selecting one English word automatically queries the Youdao JSON endpoint. It does not call an AI model automatically.
-- Selecting two or more words shows only an **AI 解析** button. DeepSeek is called only after the user presses it.
+- Selecting two or more words shows only the compact Context2Anki AI trigger icon at the selection drag end. DeepSeek is called only after the user presses it.
 - The MVP treats phrases and sentences alike; it does not classify them into separate workflows.
 - A result is concise Chinese meaning plus at most three learning notes. The user can edit both before saving.
+- Result cards remain open during scrolling and pointer movement. Explicit outside clicks, Escape, and a new selection close them.
+- Audio, AI, and Anki actions show in-place pending/success states; they do not rebuild the card.
 
 ## Card and Anki behavior
 

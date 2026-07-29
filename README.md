@@ -26,6 +26,13 @@ For a production-style artifact, run `npm run build` followed by `npm run zip`. 
 
 The confirmed MVP scope is recorded in [docs/mvp-decision-record.md](docs/mvp-decision-record.md); it overrides conflicting assumptions in the earlier design drafts.
 
+## Documentation
+
+- [Architecture](docs/architecture.md): runtime ownership, card model, and security boundaries.
+- [Floating UI and visual assets](docs/floating-ui.md): selection behavior, close rules, feedback states, and icon asset pipeline.
+- [Manual testing checklist](docs/manual-testing.md): browser, AI, audio, and Anki acceptance checks.
+- [MVP decision record](docs/mvp-decision-record.md): the product decisions that override the earlier v1.1 drafts.
+
 ## Privacy
 
 The extension reads only an active selection and its nearby sentence. It never sends a whole page, cookies, browsing history, or Anki collection content to DeepSeek. The API key is stored locally in extension storage and is never synced.
