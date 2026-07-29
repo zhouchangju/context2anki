@@ -9,6 +9,13 @@ type View =
 
 type PendingAction = 'ai' | 'anki' | 'audio' | null;
 
+class ExtensionContextInvalidatedError extends Error {
+  constructor() {
+    super('扩展已更新或重新加载，请刷新当前页面后继续使用。');
+    this.name = 'ExtensionContextInvalidatedError';
+  }
+}
+
 function panelPosition(rect: DOMRect): React.CSSProperties {
   const width = 320;
   const left = Math.min(Math.max(10, rect.left), Math.max(10, window.innerWidth - width - 10));
@@ -28,7 +35,7 @@ function panelPosition(rect: DOMRect): React.CSSProperties {
 }
 
 function actionPosition(rect: DOMRect): React.CSSProperties {
-  const size = 36;
+  const size = 42;
   const gap = 6;
   const left = rect.right + gap + size <= window.innerWidth - 8
     ? rect.right + gap
@@ -38,12 +45,25 @@ function actionPosition(rect: DOMRect): React.CSSProperties {
 }
 
 async function request<T>(message: unknown): Promise<T> {
-  const response = await chrome.runtime.sendMessage(message);
+  if (!chrome.runtime?.id) throw new ExtensionContextInvalidatedError();
+  let response: { ok?: boolean; error?: { code?: PublicErrorCode; message?: string }; data?: unknown };
+  try {
+    response = await chrome.runtime.sendMessage(message) as typeof response;
+  } catch (error) {
+    if (error instanceof Error && /extension context invalidated/i.test(error.message)) {
+      throw new ExtensionContextInvalidatedError();
+    }
+    throw error;
+  }
   if (!response?.ok) {
-    const error = response?.error as { code?: PublicErrorCode; message?: string } | undefined;
+    const error = response.error;
     throw new Error(error?.message ?? '请求失败。');
   }
   return response.data as T;
+}
+
+function isContextInvalidated(error: unknown): error is ExtensionContextInvalidatedError {
+  return error instanceof ExtensionContextInvalidatedError;
 }
 
 function inlineError(error: unknown, fallback: string): string {
@@ -57,14 +77,16 @@ function base64ToBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-function AnalyzeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="m4.5 19.5 10-10 2 2-10 10H4.5v-2Z" />
-      <path d="m14.5 5.5 1-2 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" />
-      <path d="m19 12 .65-1.35L21 10l-1.35-.65L19 8l-.65 1.35L17 10l1.35.65L19 12Z" />
-    </svg>
-  );
+function PlusIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>;
+}
+
+function CheckIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 12 4.5 4.5L19 7" /></svg>;
+}
+
+function SpeakerIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10h4l5-4v12l-5-4H4zM16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10" /></svg>;
 }
 
 function AutoSizeTextarea({
@@ -90,12 +112,16 @@ export function ContentApp() {
   const [pending, setPending] = useState<PendingAction>(null);
   const [notice, setNotice] = useState('');
   const [showNotes, setShowNotes] = useState(false);
+  const [ankiSaved, setAnkiSaved] = useState(false);
+  const [needsPageRefresh, setNeedsPageRefresh] = useState(false);
   const audioContext = useRef<AudioContext | null>(null);
   const isUiPointer = useRef(false);
 
   const reset = () => {
     setPending(null);
     setNotice('');
+    setAnkiSaved(false);
+    setNeedsPageRefresh(false);
     setView({ kind: 'hidden' });
   };
 
@@ -104,13 +130,20 @@ export function ContentApp() {
     setView({ kind: 'panel', selection, rect, result, meaning: result.meaning, notes: result.notes.join('\n'), initialLoading: false });
   };
 
+  const showRefreshRequired = (selection: SelectionSnapshot, rect: DOMRect) => {
+    setNeedsPageRefresh(true);
+    setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
+    setNotice(new ExtensionContextInvalidatedError().message);
+  };
+
   const analyze = async (selection: SelectionSnapshot, rect: DOMRect) => {
     setPending('ai');
     setNotice('');
     try {
       showResult(selection, rect, await request<LookupResult>({ type: 'ANALYZE_SELECTION', selection }));
     } catch (error) {
-      setNotice(inlineError(error, 'AI 解析失败，请重试。'));
+      if (isContextInvalidated(error)) showRefreshRequired(selection, rect);
+      else setNotice(inlineError(error, 'AI 解析失败，请重试。'));
     } finally {
       setPending(null);
     }
@@ -122,8 +155,11 @@ export function ContentApp() {
     try {
       showResult(selection, rect, await request<LookupResult>({ type: 'LOOKUP_WORD', selection }));
     } catch (error) {
-      setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
-      setNotice(inlineError(error, '词典查询失败，可改用 AI 解析。'));
+      if (isContextInvalidated(error)) showRefreshRequired(selection, rect);
+      else {
+        setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
+        setNotice(inlineError(error, '词典查询失败。请检查网络或代理后重试，也可使用 AI 解析。'));
+      }
     }
   };
 
@@ -144,6 +180,8 @@ export function ContentApp() {
         if (!captured) return;
         setPending(null);
         setNotice('');
+        setAnkiSaved(false);
+        setNeedsPageRefresh(false);
         if (captured.snapshot.isWord) void lookupWord(captured.snapshot, captured.rect);
         else setView({ kind: 'action', selection: captured.snapshot, rect: captured.rect, actionRect: captured.actionRect });
       }, 80);
@@ -176,9 +214,9 @@ export function ContentApp() {
 
   if (view.kind === 'action') {
     return (
-      <div className="c2a-toolbar c2a-enter" style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
+      <div className={`c2a-toolbar c2a-enter${notice ? ' c2a-toolbar-error' : ''}`} style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
         <button className="c2a-analyze-trigger" aria-label="使用 AI 解析" title="使用 AI 解析" disabled={pending !== null} onClick={() => void analyze(view.selection, view.rect)}>
-          {pending === 'ai' ? <span className="c2a-spinner" /> : <AnalyzeIcon />}
+          {pending === 'ai' ? <span className="c2a-spinner" /> : <img src={chrome.runtime.getURL('icon/context2anki-trigger-96.png')} alt="" />}
         </button>
         {notice && <span className="c2a-inline-error">{notice}</span>}
       </div>
@@ -204,6 +242,7 @@ export function ContentApp() {
     try {
       const response = await request<{ status: 'added' | 'duplicate' }>({ type: 'ADD_TO_ANKI', draft });
       setNotice(response.status === 'duplicate' ? '该内容已收录到 Anki。' : '已加入 Anki。');
+      setAnkiSaved(true);
     } catch (error) {
       setNotice(inlineError(error, '写入 Anki 失败。'));
     } finally {
@@ -235,17 +274,17 @@ export function ContentApp() {
     <div className="c2a-panel c2a-enter" style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
       <button className="c2a-close" aria-label="关闭" onClick={reset}>×</button>
       {view.initialLoading && <div className="c2a-initial-loading"><span className="c2a-spinner" />正在查询词典…</div>}
-      {!view.initialLoading && !result && <div className="c2a-empty"><p>{notice || '没有可显示的词典结果。'}</p><button disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? 'AI 解析中…' : '使用 AI 解析'}</button></div>}
+      {!view.initialLoading && !result && <div className="c2a-empty"><p>{notice || '没有可显示的词典结果。'}</p>{needsPageRefresh ? <button onClick={() => location.reload()}>刷新当前页面</button> : <button disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? 'AI 解析中…' : '使用 AI 解析'}</button>}</div>}
       {result && <>
         {selection.isWord ? <div className="c2a-topline">
           <div className="c2a-headword">{result.text}</div>
-          {result.audioUrl && <button className="c2a-top-button" aria-label="播放美音" title="播放美音" disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : '▶'}</button>}
-          <button className="c2a-top-button" disabled={pending !== null} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : 'Anki'}</button>
+          {result.audioUrl && <button className="c2a-top-button c2a-audio-button" aria-label="播放美音" title="播放美音" disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : <SpeakerIcon />}</button>}
+          <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
           {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
         </div> : <div className="c2a-sentence-header">
           <span>含义</span>
           <div className="c2a-header-actions">
-            <button className="c2a-top-button" disabled={pending !== null} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : 'Anki'}</button>
+            <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
             {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
           </div>
         </div>}

@@ -10,6 +10,12 @@ export default defineConfig({
   manifest: {
     name: 'Context2Anki',
     description: 'Minimal English lookup and Anki capture for web reading.',
+    icons: {
+      '16': 'icon/context2anki-16.png',
+      '32': 'icon/context2anki-32.png',
+      '48': 'icon/context2anki-48.png',
+      '128': 'icon/context2anki-128.png'
+    },
     permissions: ['storage'],
     host_permissions: [
       'https://dict.youdao.com/*',
@@ -18,8 +24,19 @@ export default defineConfig({
       'http://localhost/*'
     ],
     action: {
-      default_title: 'Context2Anki'
+      default_title: 'Context2Anki',
+      default_icon: {
+        '16': 'icon/context2anki-16.png',
+        '32': 'icon/context2anki-32.png',
+        '48': 'icon/context2anki-48.png'
+      }
     },
+    web_accessible_resources: [
+      {
+        resources: ['icon/context2anki-trigger-96.png'],
+        matches: ['http://*/*', 'https://*/*']
+      }
+    ],
     options_ui: {
       page: 'options.html',
       open_in_tab: true
