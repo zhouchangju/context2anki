@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/zhouchangju/context2anki/security/advisories/new
+    about: Report vulnerabilities privately. Never include real credentials or private content.

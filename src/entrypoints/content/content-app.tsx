@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardDraft, LookupResult, PublicErrorCode, SelectionSnapshot } from '../../domain/types';
 import { captureSelection } from './context';
+import { actionPosition } from './position';
 
 type View =
   | { kind: 'hidden' }
-  | { kind: 'action'; selection: SelectionSnapshot; rect: DOMRect; actionRect: DOMRect }
+  | { kind: 'action'; selection: SelectionSnapshot; rect: DOMRect; actionPoint: { x: number; y: number } }
   | { kind: 'panel'; selection: SelectionSnapshot; rect: DOMRect; result?: LookupResult; meaning: string; notes: string; initialLoading: boolean };
 
 type PendingAction = 'ai' | 'anki' | 'audio' | null;
@@ -32,16 +33,6 @@ function panelPosition(rect: DOMRect): React.CSSProperties {
     return { left, bottom: window.innerHeight - rect.top + 8, maxHeight };
   }
   return { left, top: rect.bottom + 8, maxHeight };
-}
-
-function actionPosition(rect: DOMRect): React.CSSProperties {
-  const size = 42;
-  const gap = 6;
-  const left = rect.right + gap + size <= window.innerWidth - 8
-    ? rect.right + gap
-    : Math.max(8, rect.left - gap - size);
-  const top = Math.min(Math.max(8, rect.bottom - size), Math.max(8, window.innerHeight - size - 8));
-  return { left, top };
 }
 
 async function request<T>(message: unknown): Promise<T> {
@@ -115,9 +106,11 @@ export function ContentApp() {
   const [ankiSaved, setAnkiSaved] = useState(false);
   const [needsPageRefresh, setNeedsPageRefresh] = useState(false);
   const audioContext = useRef<AudioContext | null>(null);
+  const activeSelectionId = useRef<string | null>(null);
   const isUiPointer = useRef(false);
 
   const reset = () => {
+    activeSelectionId.current = null;
     setPending(null);
     setNotice('');
     setAnkiSaved(false);
@@ -137,24 +130,32 @@ export function ContentApp() {
   };
 
   const analyze = async (selection: SelectionSnapshot, rect: DOMRect) => {
+    const requestId = selection.requestId;
+    activeSelectionId.current = requestId;
     setPending('ai');
     setNotice('');
     try {
-      showResult(selection, rect, await request<LookupResult>({ type: 'ANALYZE_SELECTION', selection }));
+      const result = await request<LookupResult>({ type: 'ANALYZE_SELECTION', selection });
+      if (activeSelectionId.current === requestId) showResult(selection, rect, result);
     } catch (error) {
+      if (activeSelectionId.current !== requestId) return;
       if (isContextInvalidated(error)) showRefreshRequired(selection, rect);
       else setNotice(inlineError(error, 'AI 解析失败，请重试。'));
     } finally {
-      setPending(null);
+      if (activeSelectionId.current === requestId) setPending(null);
     }
   };
 
   const lookupWord = async (selection: SelectionSnapshot, rect: DOMRect) => {
+    const requestId = selection.requestId;
+    activeSelectionId.current = requestId;
     setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: true });
     setNotice('');
     try {
-      showResult(selection, rect, await request<LookupResult>({ type: 'LOOKUP_WORD', selection }));
+      const result = await request<LookupResult>({ type: 'LOOKUP_WORD', selection });
+      if (activeSelectionId.current === requestId) showResult(selection, rect, result);
     } catch (error) {
+      if (activeSelectionId.current !== requestId) return;
       if (isContextInvalidated(error)) showRefreshRequired(selection, rect);
       else {
         setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
@@ -174,16 +175,18 @@ export function ContentApp() {
         return;
       }
       window.clearTimeout(timer);
+      const actionPoint = { x: event.clientX, y: event.clientY };
       timer = window.setTimeout(() => {
         if (!window.getSelection()?.toString()) return;
-        const captured = captureSelection();
+        const captured = captureSelection(actionPoint);
         if (!captured) return;
         setPending(null);
         setNotice('');
         setAnkiSaved(false);
         setNeedsPageRefresh(false);
+        activeSelectionId.current = captured.snapshot.requestId;
         if (captured.snapshot.isWord) void lookupWord(captured.snapshot, captured.rect);
-        else setView({ kind: 'action', selection: captured.snapshot, rect: captured.rect, actionRect: captured.actionRect });
+        else setView({ kind: 'action', selection: captured.snapshot, rect: captured.rect, actionPoint: captured.actionPoint });
       }, 80);
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -208,7 +211,7 @@ export function ContentApp() {
 
   const style = useMemo(() => {
     if (view.kind === 'hidden') return undefined;
-    return view.kind === 'action' ? actionPosition(view.actionRect) : panelPosition(view.rect);
+    return view.kind === 'action' ? actionPosition(view.actionPoint) : panelPosition(view.rect);
   }, [view]);
   if (view.kind === 'hidden') return null;
 
@@ -229,6 +232,7 @@ export function ContentApp() {
   };
   const add = async () => {
     if (!result) return;
+    const requestId = selection.requestId;
     setPending('anki');
     setNotice('');
     const draft: CardDraft = {
@@ -241,16 +245,20 @@ export function ContentApp() {
     };
     try {
       const response = await request<{ status: 'added' | 'duplicate' }>({ type: 'ADD_TO_ANKI', draft });
+      if (activeSelectionId.current !== requestId) return;
       setNotice(response.status === 'duplicate' ? '该内容已收录到 Anki。' : '已加入 Anki。');
       setAnkiSaved(true);
     } catch (error) {
-      setNotice(inlineError(error, '写入 Anki 失败。'));
+      if (activeSelectionId.current === requestId) {
+        setNotice(inlineError(error, '写入 Anki 失败。'));
+      }
     } finally {
-      setPending(null);
+      if (activeSelectionId.current === requestId) setPending(null);
     }
   };
   const playAudio = async () => {
     if (!result?.audioUrl) return;
+    const requestId = selection.requestId;
     setPending('audio');
     setNotice('');
     try {
@@ -262,17 +270,22 @@ export function ContentApp() {
       const source = audioContext.current.createBufferSource();
       source.buffer = buffer;
       source.connect(audioContext.current.destination);
-      source.onended = () => setPending(current => current === 'audio' ? null : current);
+      source.onended = () => {
+        if (activeSelectionId.current === requestId) {
+          setPending(current => current === 'audio' ? null : current);
+        }
+      };
       source.start();
     } catch (error) {
-      setNotice(inlineError(error, '美音播放失败，请重试。'));
-      setPending(null);
+      if (activeSelectionId.current === requestId) {
+        setNotice(inlineError(error, '美音播放失败，请重试。'));
+        setPending(null);
+      }
     }
   };
 
   return (
     <div className="c2a-panel c2a-enter" style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
-      <button className="c2a-close" aria-label="关闭" onClick={reset}>×</button>
       {view.initialLoading && <div className="c2a-initial-loading"><span className="c2a-spinner" />正在查询词典…</div>}
       {!view.initialLoading && !result && <div className="c2a-empty"><p>{notice || '没有可显示的词典结果。'}</p>{needsPageRefresh ? <button onClick={() => location.reload()}>刷新当前页面</button> : <button disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? 'AI 解析中…' : '使用 AI 解析'}</button>}</div>}
       {result && <>
@@ -282,14 +295,15 @@ export function ContentApp() {
           <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
           {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
         </div> : <div className="c2a-sentence-header">
-          <span>含义</span>
+          <span>原文</span>
           <div className="c2a-header-actions">
             <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
             {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
           </div>
         </div>}
+        {!selection.isWord && <p className="c2a-target-text" aria-label="选中的原文">{selection.text}</p>}
         {selection.isWord && result.pronunciation && <div className="c2a-pronunciation">/{result.pronunciation}/</div>}
-        <label className={`c2a-field ${selection.isWord ? '' : 'c2a-sentence-meaning'}`}>{selection.isWord && '含义'}<AutoSizeTextarea value={view.meaning} onChange={meaning => updatePanel({ meaning })} /></label>
+        <label className={`c2a-field ${selection.isWord ? '' : 'c2a-sentence-meaning'}`}>含义<AutoSizeTextarea value={view.meaning} onChange={meaning => updatePanel({ meaning })} /></label>
         {showNotes ? <label className="c2a-field">学习提示<AutoSizeTextarea value={view.notes} onChange={notes => updatePanel({ notes })} placeholder="可选" /></label> : <button className="c2a-add-notes" onClick={() => setShowNotes(true)}>＋ 学习提示</button>}
         {selection.context !== selection.text && <p className="c2a-context">{selection.context}</p>}
         {notice && <p className="c2a-notice" role="status">{notice}</p>}

@@ -1,4 +1,6 @@
 export type SourceKind = 'dictionary' | 'ai';
+export type WordDictionaryId = 'youdao' | 'bing';
+export type AiProviderId = 'deepseek' | 'openai' | 'kimi' | 'gemini';
 
 export interface SelectionSnapshot {
   requestId: string;
@@ -11,6 +13,7 @@ export interface SelectionSnapshot {
 
 export interface LookupResult {
   source: SourceKind;
+  dictionaryId?: WordDictionaryId;
   text: string;
   pronunciation?: string;
   audioUrl?: string;
@@ -24,12 +27,42 @@ export interface CardDraft extends LookupResult {
   pageUrl: string;
 }
 
+export interface AnkiFieldMapping {
+  text: string;
+  pronunciation: string;
+  audio: string;
+  meaning: string;
+  notes: string;
+  context: string;
+  sourceTitle: string;
+  sourceUrl: string;
+  capturedAt: string;
+  uniqueKey: string;
+}
+
+export type AnkiFieldKey = keyof AnkiFieldMapping;
+
 export interface Settings {
   apiKey: string;
-  modelId: 'deepseek-v4-flash' | 'deepseek-v4-pro';
+  aiProviderId: AiProviderId;
+  modelId: string;
+  wordDictionaryId: WordDictionaryId;
   ankiUrl: string;
   deckName: string;
   modelName: string;
+  ankiFieldMap: AnkiFieldMapping;
+}
+
+export type SettingsPatch = Partial<Omit<Settings, 'apiKey'>> & {
+  apiKey?: string | null;
+};
+
+export interface AnkiMetadata {
+  version: number;
+  deckNames: string[];
+  modelNames: string[];
+  modelName: string;
+  fieldNames: string[];
 }
 
 export type PublicErrorCode =
@@ -63,9 +96,13 @@ export type RequestMessage =
   | { type: 'ANALYZE_SELECTION'; selection: SelectionSnapshot }
   | { type: 'ADD_TO_ANKI'; draft: CardDraft }
   | { type: 'GET_OPTIONS' }
-  | { type: 'SAVE_OPTIONS'; patch: Partial<Settings> }
-  | { type: 'SETUP_ANKI' }
-  | { type: 'TEST_DEEPSEEK' }
+  | { type: 'SAVE_OPTIONS'; patch: SettingsPatch }
+  | { type: 'GET_ANKI_METADATA'; ankiUrl: string; modelName: string }
+  | {
+      type: 'SETUP_ANKI';
+      anki: Pick<Settings, 'ankiUrl' | 'deckName' | 'modelName' | 'ankiFieldMap'>;
+    }
+  | { type: 'TEST_AI' }
   | { type: 'OPEN_OPTIONS' };
 
 export type ResponseMessage<T> =

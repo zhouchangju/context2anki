@@ -1,7 +1,23 @@
-import { useEffect, useState } from 'react';
-import type { Settings } from '../../domain/types';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ankiFieldDefinitions,
+  inferAnkiFieldMap,
+  isAllowedAnkiUrl,
+  validateAnkiFieldMap
+} from '../../domain/anki';
+import { aiProviders, getAiProvider } from '../../services/ai-providers';
+import type {
+  AiProviderId,
+  AnkiFieldKey,
+  AnkiMetadata,
+  Settings
+} from '../../domain/types';
 
 type SafeSettings = Omit<Settings, 'apiKey'> & { apiKeyConfigured: boolean };
+type BusyAction = 'save' | 'ai-test' | 'ai-clear' | 'anki-read' | 'anki-setup' | null;
+type Status = { tone: 'success' | 'error' | 'info'; text: string };
+type AnkiMetadataSnapshot = { ankiUrl: string; metadata: AnkiMetadata };
+const createNewValue = '__context2anki_create_new__';
 
 async function request<T>(message: unknown): Promise<T> {
   const response = await chrome.runtime.sendMessage(message);
@@ -9,110 +25,613 @@ async function request<T>(message: unknown): Promise<T> {
   return response.data as T;
 }
 
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function OptionsApp() {
   const [settings, setSettings] = useState<SafeSettings | null>(null);
   const [apiKey, setApiKey] = useState('');
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [savedAiProviderId, setSavedAiProviderId] = useState<AiProviderId | null>(null);
+  const [savedModelId, setSavedModelId] = useState('');
+  const [metadataSnapshot, setMetadataSnapshot] = useState<AnkiMetadataSnapshot | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [busy, setBusy] = useState<BusyAction>(null);
+  const [creatingDeck, setCreatingDeck] = useState(false);
+  const [creatingModel, setCreatingModel] = useState(false);
+
+  const loadSettings = () => {
+    setStatus(null);
+    void request<SafeSettings>({ type: 'GET_OPTIONS' })
+      .then(value => {
+        setSettings(value);
+        setSavedAiProviderId(value.aiProviderId);
+        setSavedModelId(value.modelId);
+      })
+      .catch(error => setStatus({ tone: 'error', text: errorMessage(error, '无法读取设置。') }));
+  };
 
   useEffect(() => {
-    void request<SafeSettings>({ type: 'GET_OPTIONS' })
-      .then(setSettings)
-      .catch(error => setStatus(error instanceof Error ? error.message : '无法读取设置。'));
+    loadSettings();
   }, []);
 
-  if (!settings) return <main className="options-shell"><p>正在读取设置…</p></main>;
+  const metadata = settings &&
+    metadataSnapshot?.ankiUrl === settings.ankiUrl.trim()
+    ? metadataSnapshot.metadata
+    : null;
+  const mappingErrors = useMemo(() => {
+    if (!settings) return [];
+    const knownFields = metadata?.modelName === settings.modelName && metadata.fieldNames.length > 0
+      ? metadata.fieldNames
+      : undefined;
+    return validateAnkiFieldMap(settings.ankiFieldMap, knownFields);
+  }, [metadata, settings]);
+
+  if (!settings) {
+    return (
+      <main className="options-shell options-loading">
+        <p className="eyebrow">Context2Anki</p>
+        {status?.tone === 'error' ? (
+          <>
+            <p role="alert">{status.text}</p>
+            <button type="button" onClick={loadSettings}>重试</button>
+          </>
+        ) : <p>正在读取设置…</p>}
+      </main>
+    );
+  }
 
   const update = <K extends keyof SafeSettings>(key: K, value: SafeSettings[K]) => {
     setSettings(current => (current ? { ...current, [key]: value } : current));
   };
 
+  const updateFieldMapping = (key: AnkiFieldKey, field: string) => {
+    setSettings(current => current
+      ? {
+          ...current,
+          ankiFieldMap: { ...current.ankiFieldMap, [key]: field }
+        }
+      : current);
+  };
+
+  const updateAnkiUrl = (value: string) => {
+    update('ankiUrl', value);
+    setMetadataSnapshot(null);
+    setCreatingDeck(false);
+    setCreatingModel(false);
+  };
+
+  const requestAiPermission = async (providerId: AiProviderId): Promise<boolean> => {
+    if (providerId === 'deepseek') return true;
+    const provider = getAiProvider(providerId);
+    return chrome.permissions.request({ origins: [provider.permissionOrigin] });
+  };
+
+  const changeAiProvider = (providerId: AiProviderId) => {
+    const provider = getAiProvider(providerId);
+    setSettings(current => current
+      ? { ...current, aiProviderId: providerId, modelId: provider.defaultModelId }
+      : current);
+    setApiKey('');
+    setStatus(null);
+  };
+
   const save = async () => {
-    setBusy(true);
+    if (!settings.modelId.trim()) {
+      setStatus({ tone: 'error', text: '请填写模型 ID。' });
+      return;
+    }
+    const providerChanged = savedAiProviderId !== null &&
+      settings.aiProviderId !== savedAiProviderId;
+    if (providerChanged && !apiKey.trim()) {
+      setStatus({
+        tone: 'error',
+        text: `切换到 ${getAiProvider(settings.aiProviderId).name} 时需要填写新的 API Key。`
+      });
+      return;
+    }
+    if (!settings.deckName.trim() || !settings.modelName.trim()) {
+      setStatus({ tone: 'error', text: '请选择目标牌组和 Note Type。' });
+      return;
+    }
+    if (!isAllowedAnkiUrl(settings.ankiUrl)) {
+      setStatus({
+        tone: 'error',
+        text: 'AnkiConnect 仅允许使用本机 http://127.0.0.1 或 http://localhost 地址。'
+      });
+      return;
+    }
+    if (mappingErrors.length > 0) {
+      setStatus({ tone: 'error', text: mappingErrors[0] ?? 'Anki 字段映射无效。' });
+      return;
+    }
+    setBusy('save');
     try {
+      const permissionGranted = await requestAiPermission(settings.aiProviderId);
+      if (!permissionGranted) {
+        setStatus({
+          tone: 'error',
+          text: `未授权访问 ${getAiProvider(settings.aiProviderId).name}，设置没有保存。`
+        });
+        return;
+      }
       const next = await request<SafeSettings>({
         type: 'SAVE_OPTIONS',
         patch: {
-          apiKey,
-          modelId: settings.modelId,
-          ankiUrl: settings.ankiUrl,
-          deckName: settings.deckName,
-          modelName: settings.modelName
+          apiKey: apiKey.trim() || undefined,
+          aiProviderId: settings.aiProviderId,
+          modelId: settings.modelId.trim(),
+          wordDictionaryId: settings.wordDictionaryId,
+          ankiUrl: settings.ankiUrl.trim(),
+          deckName: settings.deckName.trim(),
+          modelName: settings.modelName.trim(),
+          ankiFieldMap: settings.ankiFieldMap
         }
       });
       setSettings(next);
+      setSavedAiProviderId(next.aiProviderId);
+      setSavedModelId(next.modelId);
       setApiKey('');
-      setStatus('设置已保存。');
+      setStatus({ tone: 'success', text: '设置已保存。' });
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : '保存失败。');
+      setStatus({ tone: 'error', text: errorMessage(error, '保存失败。') });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
-  const runAction = async (type: 'TEST_DEEPSEEK' | 'SETUP_ANKI') => {
-    setBusy(true);
+  const testAi = async () => {
+    const hasUnsavedAiChanges = settings.aiProviderId !== savedAiProviderId ||
+      settings.modelId.trim() !== savedModelId ||
+      Boolean(apiKey.trim());
+    if (hasUnsavedAiChanges) {
+      setStatus({ tone: 'info', text: '请先保存 AI 模型设置，再测试连接。' });
+      return;
+    }
+    setBusy('ai-test');
     try {
-      const result = await request<{ message: string }>({ type });
-      setStatus(result.message);
+      const permissionGranted = await requestAiPermission(settings.aiProviderId);
+      if (!permissionGranted) {
+        setStatus({
+          tone: 'error',
+          text: `未授权访问 ${getAiProvider(settings.aiProviderId).name}。`
+        });
+        return;
+      }
+      const result = await request<{ message: string }>({ type: 'TEST_AI' });
+      setStatus({ tone: 'success', text: result.message });
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : '操作失败。');
+      setStatus({ tone: 'error', text: errorMessage(error, 'AI 模型测试失败。') });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
+
+  const clearApiKey = async () => {
+    setBusy('ai-clear');
+    try {
+      await request<SafeSettings>({ type: 'SAVE_OPTIONS', patch: { apiKey: null } });
+      setSettings(current => current ? { ...current, apiKeyConfigured: false } : current);
+      setApiKey('');
+      setStatus({ tone: 'success', text: '已清除本机保存的 API Key。' });
+    } catch (error) {
+      setStatus({ tone: 'error', text: errorMessage(error, 'API Key 清除失败。') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const readAnki = async (modelName = settings.modelName, preserveMapping = true) => {
+    const requestedAnkiUrl = settings.ankiUrl.trim();
+    if (!isAllowedAnkiUrl(requestedAnkiUrl)) {
+      setStatus({
+        tone: 'error',
+        text: 'AnkiConnect 仅允许使用本机 http://127.0.0.1 或 http://localhost 地址。'
+      });
+      return null;
+    }
+    setBusy('anki-read');
+    try {
+      const result = await request<AnkiMetadata>({
+        type: 'GET_ANKI_METADATA',
+        ankiUrl: requestedAnkiUrl,
+        modelName: modelName.trim()
+      });
+      setMetadataSnapshot({ ankiUrl: requestedAnkiUrl, metadata: result });
+      setCreatingDeck(Boolean(settings.deckName) && !result.deckNames.includes(settings.deckName));
+      setCreatingModel(Boolean(result.modelName) && !result.modelNames.includes(result.modelName));
+      if (result.fieldNames.length > 0) {
+        const fieldMap = inferAnkiFieldMap(
+          result.fieldNames,
+          preserveMapping ? settings.ankiFieldMap : undefined
+        );
+        setSettings(current => current ? { ...current, modelName: result.modelName, ankiFieldMap: fieldMap } : current);
+      }
+      setStatus({
+        tone: 'success',
+        text: result.fieldNames.length > 0
+          ? `已读取 ${result.deckNames.length} 个牌组、${result.modelNames.length} 个 Note Type。`
+          : `已连接 Anki；“${result.modelName || '未命名'}”尚不存在，可创建后再配置字段。`
+      });
+      return result;
+    } catch (error) {
+      setStatus({ tone: 'error', text: errorMessage(error, '无法读取 Anki。') });
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const selectDeck = (value: string) => {
+    if (value === createNewValue) {
+      setCreatingDeck(true);
+      update('deckName', '');
+      return;
+    }
+    setCreatingDeck(false);
+    update('deckName', value);
+  };
+
+  const selectModel = (value: string) => {
+    if (value === createNewValue) {
+      setCreatingModel(true);
+      update('modelName', '');
+      return;
+    }
+    setCreatingModel(false);
+    update('modelName', value);
+    void readAnki(value, false);
+  };
+
+  const setupSelectedModel = async () => {
+    if (!settings.deckName.trim() || !settings.modelName.trim()) {
+      setStatus({ tone: 'error', text: '请先填写目标牌组和 Note Type。' });
+      return;
+    }
+    if (!isAllowedAnkiUrl(settings.ankiUrl)) {
+      setStatus({
+        tone: 'error',
+        text: 'AnkiConnect 仅允许使用本机 http://127.0.0.1 或 http://localhost 地址。'
+      });
+      return;
+    }
+    if (mappingErrors.length > 0) {
+      setStatus({ tone: 'error', text: mappingErrors[0] ?? 'Anki 字段映射无效。' });
+      return;
+    }
+    setBusy('anki-setup');
+    try {
+      const result = await request<{ message: string; metadata: AnkiMetadata }>({
+        type: 'SETUP_ANKI',
+        anki: {
+          ankiUrl: settings.ankiUrl.trim(),
+          deckName: settings.deckName.trim(),
+          modelName: settings.modelName.trim(),
+          ankiFieldMap: settings.ankiFieldMap
+        }
+      });
+      setMetadataSnapshot({
+        ankiUrl: settings.ankiUrl.trim(),
+        metadata: result.metadata
+      });
+      setCreatingDeck(false);
+      setCreatingModel(false);
+      setStatus({
+        tone: 'success',
+        text: `${result.message} Note Type 含 ${result.metadata.fieldNames.length} 个字段。`
+      });
+    } catch (error) {
+      setStatus({ tone: 'error', text: errorMessage(error, 'Anki 配置失败。') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const renderMappingRow = (key: AnkiFieldKey) => {
+    const definition = ankiFieldDefinitions.find(item => item.key === key);
+    if (!definition) return null;
+    const selectedField = settings.ankiFieldMap[key];
+    const usedFields = new Set(
+      Object.entries(settings.ankiFieldMap)
+        .filter(([otherKey, field]) => otherKey !== key && field)
+        .map(([, field]) => field)
+    );
+    return (
+      <label className="mapping-row" key={key}>
+        <span>
+          <strong>{definition.label}</strong>
+          {definition.required && <em>必填</em>}
+          <small>{definition.description}</small>
+        </span>
+        <select
+          value={selectedField}
+          onChange={event => updateFieldMapping(key, event.target.value)}
+        >
+          <option value="">{definition.required ? '选择字段…' : '不保存'}</option>
+          {metadata?.fieldNames.map(field => (
+            <option
+              value={field}
+              key={field}
+              disabled={usedFields.has(field) && field !== selectedField}
+            >
+              {field}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+
+  const modelExists = metadata?.modelNames.includes(settings.modelName) ?? false;
+  const currentFieldsLoaded = metadata?.modelName === settings.modelName && metadata.fieldNames.length > 0;
+  const requiredKeys: AnkiFieldKey[] = ['text', 'meaning'];
+  const optionalKeys = ankiFieldDefinitions
+    .filter(definition => !definition.required)
+    .map(definition => definition.key);
+  const selectedAiProvider = getAiProvider(settings.aiProviderId);
+  const apiKeyConfiguredForProvider = settings.apiKeyConfigured &&
+    settings.aiProviderId === savedAiProviderId;
 
   return (
     <main className="options-shell">
-      <header>
-        <p className="eyebrow">Context2Anki</p>
-        <h1>最小设置</h1>
-        <p>仅保存你主动选中的英文与有限上下文。API Key 只保存在本机扩展存储，不会同步。</p>
+      <header className="hero">
+        <div>
+          <p className="eyebrow">Context2Anki / Settings</p>
+          <h1>把阅读现场，落进你的记忆系统。</h1>
+          <p>仅保存你主动选中的英文与有限上下文。API Key 只保存在本机扩展存储，不会同步。</p>
+        </div>
+        <div className="hero-mark" aria-hidden="true">C<span>2</span>A</div>
       </header>
 
-      <section>
-        <h2>DeepSeek</h2>
-        <label>
-          API Key {settings.apiKeyConfigured && <span className="configured">已配置</span>}
-          <input
-            type="password"
-            value={apiKey}
-            onChange={event => setApiKey(event.target.value)}
-            placeholder={settings.apiKeyConfigured ? '留空则保留当前 Key' : 'sk-…'}
-            autoComplete="off"
-          />
-        </label>
-        <label>
-          默认模型
-          <select value={settings.modelId} onChange={event => update('modelId', event.target.value as Settings['modelId'])}>
-            <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
-            <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
-          </select>
-        </label>
+      <section className="settings-card">
+        <div className="section-heading">
+          <span>01</span>
+          <div>
+            <h2>AI 模型</h2>
+            <p>用于短语和句子的按需解析；一次只启用一个模型服务。</p>
+          </div>
+        </div>
+        <div className="form-grid">
+          <label>
+            模型服务
+            <select
+              value={settings.aiProviderId}
+              onChange={event => changeAiProvider(event.target.value as AiProviderId)}
+            >
+              {aiProviders.map(provider => (
+                <option value={provider.id} key={provider.id}>{provider.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            模型 ID
+            <input
+              value={settings.modelId}
+              onChange={event => update('modelId', event.target.value)}
+              placeholder={selectedAiProvider.defaultModelId}
+              autoComplete="off"
+            />
+            <small>可修改为该服务当前可用的其他模型 ID。</small>
+          </label>
+          <label>
+            {selectedAiProvider.name} API Key
+            {apiKeyConfiguredForProvider && <span className="configured">已配置</span>}
+            <input
+              type="password"
+              value={apiKey}
+              onChange={event => setApiKey(event.target.value)}
+              placeholder={apiKeyConfiguredForProvider ? '留空则保留当前 Key' : '请输入该服务的 API Key'}
+              autoComplete="off"
+            />
+          </label>
+        </div>
+        <div className="ai-actions">
+          <button
+            type="button"
+            className="text-action"
+            onClick={() => void testAi()}
+            disabled={busy !== null}
+          >
+            {busy === 'ai-test' ? '正在测试…' : `测试 ${selectedAiProvider.name} 连接 →`}
+          </button>
+          {apiKeyConfiguredForProvider && (
+            <button
+              type="button"
+              className="text-action danger-action"
+              onClick={() => void clearApiKey()}
+              disabled={busy !== null}
+            >
+              {busy === 'ai-clear' ? '正在清除…' : '清除 API Key'}
+            </button>
+          )}
+        </div>
       </section>
 
-      <section>
-        <h2>AnkiConnect</h2>
-        <label>
-          地址
-          <input value={settings.ankiUrl} onChange={event => update('ankiUrl', event.target.value)} />
-        </label>
-        <label>
-          目标牌组
-          <input value={settings.deckName} onChange={event => update('deckName', event.target.value)} />
-        </label>
-        <label>
-          Note Type
-          <input value={settings.modelName} onChange={event => update('modelName', event.target.value)} />
-        </label>
+      <section className="settings-card">
+        <div className="section-heading">
+          <span>02</span>
+          <div>
+            <h2>单词释义来源</h2>
+            <p>单词查询只返回一个词典结果，并把来源记录到 Anki 标签。</p>
+          </div>
+        </div>
+        <div className="form-grid">
+          <label>
+            默认词典
+            <select
+              value={settings.wordDictionaryId}
+              onChange={event => update(
+                'wordDictionaryId',
+                event.target.value as Settings['wordDictionaryId']
+              )}
+            >
+              <option value="youdao">有道词典</option>
+              <option value="bing">必应词典</option>
+            </select>
+            <small>保存后，新选择的单词会使用该词典；当前已打开的结果不会自动切换。</small>
+          </label>
+        </div>
       </section>
 
-      <div className="actions">
-        <button type="button" onClick={() => void save()} disabled={busy}>保存设置</button>
-        <button type="button" className="secondary" onClick={() => void runAction('TEST_DEEPSEEK')} disabled={busy}>测试 DeepSeek</button>
-        <button type="button" className="secondary" onClick={() => void runAction('SETUP_ANKI')} disabled={busy}>创建 / 校验 Anki 模板</button>
+      <section className="settings-card anki-card">
+        <div className="section-heading">
+          <span>03</span>
+          <div>
+            <h2>Anki 保存目标</h2>
+            <p>先读取本机 Anki，再选择牌组和笔记类型。</p>
+          </div>
+        </div>
+
+        <div className="connection-row">
+          <label>
+            AnkiConnect 地址
+            <input
+              value={settings.ankiUrl}
+              onChange={event => updateAnkiUrl(event.target.value)}
+              disabled={busy !== null}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary compact"
+            onClick={() => void readAnki()}
+            disabled={busy !== null}
+          >
+            {busy === 'anki-read' ? '读取中…' : '读取 Anki'}
+          </button>
+        </div>
+
+        {metadata && (
+          <div className="connection-strip">
+            <span className="status-dot" />
+            AnkiConnect v{metadata.version}
+            <i>{metadata.deckNames.length} 个牌组</i>
+            <i>{metadata.modelNames.length} 个 Note Type</i>
+          </div>
+        )}
+
+        <div className="form-grid anki-targets">
+          <label>
+            目标牌组
+            <select
+              value={creatingDeck ? createNewValue : settings.deckName}
+              onChange={event => selectDeck(event.target.value)}
+              disabled={!metadata || busy !== null}
+            >
+              <option value="" disabled>{metadata ? '请选择目标牌组' : '请先读取 Anki'}</option>
+              {!metadata && settings.deckName && (
+                <option value={settings.deckName}>{settings.deckName}</option>
+              )}
+              {metadata?.deckNames.map(deck => <option value={deck} key={deck}>{deck}</option>)}
+              {metadata && <option value={createNewValue}>＋ 新建牌组…</option>}
+            </select>
+            {creatingDeck && (
+              <input
+                value={settings.deckName}
+                onChange={event => update('deckName', event.target.value)}
+                placeholder="输入新牌组名称"
+                autoFocus
+              />
+            )}
+            <small>从 Anki 牌组中选择；也可以新建牌组。</small>
+          </label>
+          <label>
+            笔记类型（Note Type）
+            <select
+              value={creatingModel ? createNewValue : settings.modelName}
+              onChange={event => selectModel(event.target.value)}
+              disabled={!metadata || busy !== null}
+            >
+              <option value="" disabled>{metadata ? '请选择 Note Type' : '请先读取 Anki'}</option>
+              {!metadata && settings.modelName && (
+                <option value={settings.modelName}>{settings.modelName}</option>
+              )}
+              {metadata?.modelNames.map(model => <option value={model} key={model}>{model}</option>)}
+              {metadata && <option value={createNewValue}>＋ 新建 Note Type…</option>}
+            </select>
+            {creatingModel && (
+              <input
+                value={settings.modelName}
+                onChange={event => update('modelName', event.target.value)}
+                placeholder="输入新 Note Type 名称"
+                autoFocus
+              />
+            )}
+            <small>卡片正反面模板由 Note Type 决定，不需要再单独选择某张卡片模板。</small>
+          </label>
+        </div>
+
+        <div className="model-state">
+          <strong>{modelExists ? '使用已有 Note Type' : '可创建新的 Note Type'}</strong>
+          <span>
+            {modelExists
+              ? '扩展只读取并校验字段，不会修改已有卡片模板。'
+              : '将按下方字段映射创建一套 Context2Anki 卡片模板。'}
+          </span>
+        </div>
+
+        {currentFieldsLoaded ? (
+          <div className="mapping-panel">
+            <div className="mapping-heading">
+              <div>
+                <h3>字段映射</h3>
+                <p>把 Context2Anki 生成的数据送到当前 Note Type 的对应字段。</p>
+              </div>
+              <span>{metadata.fieldNames.length} fields</span>
+            </div>
+
+            <div className="mapping-list">
+              {requiredKeys.map(renderMappingRow)}
+            </div>
+            <details>
+              <summary>可选字段 <span>发音、音频、上下文、来源与去重</span></summary>
+              <div className="mapping-list optional">
+                {optionalKeys.map(renderMappingRow)}
+              </div>
+            </details>
+
+            {!settings.ankiFieldMap.uniqueKey && (
+              <p className="mapping-note">
+                未映射“去重标识”时仍可保存，但扩展无法识别完全相同的重复采集。
+              </p>
+            )}
+            {mappingErrors.length > 0 && (
+              <p className="mapping-error" role="alert">{mappingErrors[0]}</p>
+            )}
+          </div>
+        ) : (
+          <div className="mapping-empty">
+            {metadata
+              ? '当前 Note Type 尚无可读取字段。请选择已有 Note Type，或创建新的模板。'
+              : '读取 Anki 后，这里会显示 Note Type 的字段映射。'}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => void setupSelectedModel()}
+          disabled={busy !== null || mappingErrors.length > 0}
+        >
+          {busy === 'anki-setup' ? '正在配置…' : '创建 / 校验所选 Note Type'}
+        </button>
+      </section>
+
+      <div className="save-bar">
+        <div>
+          <strong>配置只在点击保存后生效</strong>
+          <span>后续采集会写入这里选定的牌组、Note Type 和字段。</span>
+        </div>
+        <button type="button" onClick={() => void save()} disabled={busy !== null}>
+          {busy === 'save' ? '保存中…' : '保存设置'}
+        </button>
       </div>
-      {status && <p className="status" role="status">{status}</p>}
+
+      {status && (
+        <p className={`status ${status.tone}`} role="status">
+          {status.text}
+        </p>
+      )}
     </main>
   );
 }

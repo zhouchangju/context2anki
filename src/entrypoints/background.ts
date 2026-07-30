@@ -1,10 +1,19 @@
-import { addToAnki, setupAnki } from '../services/anki';
-import { fetchYoudaoAudio } from '../services/audio';
+import { addToAnki, getAnkiMetadata, setupAnki } from '../services/anki';
+import { analyzeWithAi } from '../services/ai';
+import { getAiProvider, isAiProviderId } from '../services/ai-providers';
+import { fetchDictionaryAudio } from '../services/audio';
 import { defineBackground } from '#imports';
-import { analyzeWithDeepSeek } from '../services/deepseek';
+import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
-import { lookupYoudaoWord } from '../services/youdao';
-import { PublicError, type RequestMessage, type ResponseMessage } from '../domain/types';
+import { cardDraftSchema, selectionSnapshotSchema } from '../domain/schemas';
+import { isAllowedAnkiUrl } from '../domain/anki';
+import { isEnglishWord } from '../domain/text';
+import {
+  PublicError,
+  type AnkiFieldMapping,
+  type RequestMessage,
+  type ResponseMessage
+} from '../domain/types';
 
 const requestTypes = new Set<RequestMessage['type']>([
   'LOOKUP_WORD',
@@ -13,14 +22,101 @@ const requestTypes = new Set<RequestMessage['type']>([
   'ADD_TO_ANKI',
   'GET_OPTIONS',
   'SAVE_OPTIONS',
+  'GET_ANKI_METADATA',
   'SETUP_ANKI',
-  'TEST_DEEPSEEK',
+  'TEST_AI',
   'OPEN_OPTIONS'
 ]);
 
 function isRequestMessage(value: unknown): value is RequestMessage {
   return typeof value === 'object' && value !== null &&
     'type' in value && typeof value.type === 'string' && requestTypes.has(value.type as RequestMessage['type']);
+}
+
+function isAnkiMetadataRequest(
+  message: RequestMessage
+): message is Extract<RequestMessage, { type: 'GET_ANKI_METADATA' }> {
+  return message.type === 'GET_ANKI_METADATA' &&
+    typeof message.ankiUrl === 'string' &&
+    isAllowedAnkiUrl(message.ankiUrl) &&
+    message.ankiUrl.length <= 300 &&
+    typeof message.modelName === 'string' &&
+    message.modelName.length <= 200;
+}
+
+function isAnkiFieldMapping(value: unknown): value is AnkiFieldMapping {
+  if (typeof value !== 'object' || value === null) return false;
+  const fields: Array<keyof AnkiFieldMapping> = [
+    'text',
+    'pronunciation',
+    'audio',
+    'meaning',
+    'notes',
+    'context',
+    'sourceTitle',
+    'sourceUrl',
+    'capturedAt',
+    'uniqueKey'
+  ];
+  return fields.every(field => {
+    const fieldValue = (value as Record<string, unknown>)[field];
+    return typeof fieldValue === 'string' && fieldValue.length <= 200;
+  });
+}
+
+function isAnkiSetupRequest(
+  message: RequestMessage
+): message is Extract<RequestMessage, { type: 'SETUP_ANKI' }> {
+  if (message.type !== 'SETUP_ANKI' || typeof message.anki !== 'object' || message.anki === null) {
+    return false;
+  }
+  return typeof message.anki.ankiUrl === 'string' &&
+    isAllowedAnkiUrl(message.anki.ankiUrl) &&
+    message.anki.ankiUrl.length <= 300 &&
+    typeof message.anki.deckName === 'string' &&
+    message.anki.deckName.length > 0 &&
+    message.anki.deckName.length <= 200 &&
+    typeof message.anki.modelName === 'string' &&
+    message.anki.modelName.length > 0 &&
+    message.anki.modelName.length <= 200 &&
+    isAnkiFieldMapping(message.anki.ankiFieldMap);
+}
+
+function isSettingsSaveRequest(
+  message: RequestMessage
+): message is Extract<RequestMessage, { type: 'SAVE_OPTIONS' }> {
+  if (message.type !== 'SAVE_OPTIONS' || typeof message.patch !== 'object' || message.patch === null) {
+    return false;
+  }
+  const patch = message.patch as Record<string, unknown>;
+  const allowedKeys = new Set([
+    'apiKey',
+    'aiProviderId',
+    'modelId',
+    'wordDictionaryId',
+    'ankiUrl',
+    'deckName',
+    'modelName',
+    'ankiFieldMap'
+  ]);
+  if (!Object.keys(patch).every(key => allowedKeys.has(key))) return false;
+  if ('apiKey' in patch && patch.apiKey !== null &&
+      (typeof patch.apiKey !== 'string' || patch.apiKey.length > 1000)) return false;
+  if ('aiProviderId' in patch && !isAiProviderId(patch.aiProviderId)) return false;
+  if ('modelId' in patch &&
+      (typeof patch.modelId !== 'string' || !patch.modelId.trim() || patch.modelId.length > 200)) return false;
+  if ('wordDictionaryId' in patch &&
+      patch.wordDictionaryId !== 'youdao' && patch.wordDictionaryId !== 'bing') return false;
+  if ('ankiUrl' in patch &&
+      (typeof patch.ankiUrl !== 'string' ||
+        !isAllowedAnkiUrl(patch.ankiUrl) ||
+        patch.ankiUrl.length > 300)) return false;
+  if ('deckName' in patch &&
+      (typeof patch.deckName !== 'string' || !patch.deckName.trim() || patch.deckName.length > 200)) return false;
+  if ('modelName' in patch &&
+      (typeof patch.modelName !== 'string' || !patch.modelName.trim() || patch.modelName.length > 200)) return false;
+  if ('ankiFieldMap' in patch && !isAnkiFieldMapping(patch.ankiFieldMap)) return false;
+  return true;
 }
 
 function asError(error: unknown): ResponseMessage<never> {
@@ -47,20 +143,40 @@ export default defineBackground(() => {
           return;
         }
         switch (message.type) {
-          case 'LOOKUP_WORD':
-            sendResponse({ ok: true, data: await lookupYoudaoWord(message.selection.text) });
+          case 'LOOKUP_WORD': {
+            const selection = selectionSnapshotSchema.safeParse(message.selection);
+            if (!selection.success || !selection.data.isWord || !isEnglishWord(selection.data.text)) {
+              throw new PublicError('INVALID_REQUEST', '无效的单词查询请求。');
+            }
+            const settings = await getSettings();
+            sendResponse({
+              ok: true,
+              data: await lookupWord(selection.data.text, settings.wordDictionaryId)
+            });
             return;
+          }
           case 'GET_AUDIO':
-            sendResponse({ ok: true, data: await fetchYoudaoAudio(message.audioUrl) });
+            if (typeof message.audioUrl !== 'string' || message.audioUrl.length > 5000) {
+              throw new PublicError('INVALID_REQUEST', '无效的音频请求。');
+            }
+            sendResponse({ ok: true, data: await fetchDictionaryAudio(message.audioUrl) });
             return;
           case 'ANALYZE_SELECTION': {
+            const selection = selectionSnapshotSchema.safeParse(message.selection);
+            if (!selection.success) {
+              throw new PublicError('INVALID_REQUEST', '无效的 AI 解析请求。');
+            }
             const settings = await getSettings();
-            sendResponse({ ok: true, data: await analyzeWithDeepSeek(message.selection, settings) });
+            sendResponse({ ok: true, data: await analyzeWithAi(selection.data, settings) });
             return;
           }
           case 'ADD_TO_ANKI': {
+            const draft = cardDraftSchema.safeParse(message.draft);
+            if (!draft.success) {
+              throw new PublicError('INVALID_REQUEST', '无效的 Anki 卡片请求。');
+            }
             const settings = await getSettings();
-            sendResponse({ ok: true, data: await addToAnki(message.draft, settings) });
+            sendResponse({ ok: true, data: await addToAnki(draft.data, settings) });
             return;
           }
           case 'GET_OPTIONS': {
@@ -69,19 +185,44 @@ export default defineBackground(() => {
             return;
           }
           case 'SAVE_OPTIONS': {
-            const settings = await saveSettings(message.patch);
+            if (!isSettingsSaveRequest(message)) {
+              throw new PublicError('INVALID_REQUEST', '无效的设置保存请求。');
+            }
+            const settings = await saveSettings({
+              ...message.patch,
+              modelId: message.patch.modelId?.trim()
+            });
             sendResponse({ ok: true, data: withoutSecret(settings) });
             return;
           }
-          case 'SETUP_ANKI': {
-            const settings = await getSettings();
-            await setupAnki(settings);
-            sendResponse({ ok: true, data: { message: 'Anki 已完成配置。' } });
+          case 'GET_ANKI_METADATA': {
+            if (!isAnkiMetadataRequest(message)) {
+              throw new PublicError('INVALID_REQUEST', '无效的 Anki 配置读取请求。');
+            }
+            sendResponse({
+              ok: true,
+              data: await getAnkiMetadata(message.ankiUrl, message.modelName.trim())
+            });
             return;
           }
-          case 'TEST_DEEPSEEK': {
+          case 'SETUP_ANKI': {
+            if (!isAnkiSetupRequest(message)) {
+              throw new PublicError('INVALID_REQUEST', '无效的 Anki 配置请求。');
+            }
+            const settings = {
+              ...await getSettings(),
+              ...message.anki,
+              deckName: message.anki.deckName.trim(),
+              modelName: message.anki.modelName.trim()
+            };
+            const metadata = await setupAnki(settings);
+            sendResponse({ ok: true, data: { message: 'Anki 配置有效。', metadata } });
+            return;
+          }
+          case 'TEST_AI': {
             const settings = await getSettings();
-            await analyzeWithDeepSeek(
+            const provider = getAiProvider(settings.aiProviderId);
+            await analyzeWithAi(
               {
                 requestId: 'connection-test',
                 text: 'on the struggle bus',
@@ -92,7 +233,7 @@ export default defineBackground(() => {
               },
               settings
             );
-            sendResponse({ ok: true, data: { message: 'DeepSeek 连接成功。' } });
+            sendResponse({ ok: true, data: { message: `${provider.name} 连接成功。` } });
             return;
           }
           case 'OPEN_OPTIONS':

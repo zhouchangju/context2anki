@@ -1,13 +1,26 @@
 import { PublicError } from '../domain/types';
 
-export async function fetchYoudaoAudio(audioUrl: string): Promise<{ base64: string }> {
+export function isSupportedDictionaryAudioUrl(audioUrl: string): boolean {
+  try {
+    const url = new URL(audioUrl);
+    if (url.protocol !== 'https:') return false;
+    return (
+      (url.hostname === 'dict.youdao.com' && url.pathname === '/dictvoice') ||
+      (url.hostname === 'cn.bing.com' && url.pathname === '/dict/mediamp3')
+    );
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchDictionaryAudio(audioUrl: string): Promise<{ base64: string }> {
   let url: URL;
   try {
     url = new URL(audioUrl);
   } catch {
     throw new PublicError('INVALID_REQUEST', '无效的音频地址。');
   }
-  if (url.protocol !== 'https:' || url.hostname !== 'dict.youdao.com') {
+  if (!isSupportedDictionaryAudioUrl(url.toString())) {
     throw new PublicError('INVALID_REQUEST', '不支持的音频来源。');
   }
 

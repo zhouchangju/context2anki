@@ -1,0 +1,17 @@
+# Third-party Notices
+
+## Source dependencies
+
+Runtime dependencies are declared in `package.json`; their license metadata is retained in `package-lock.json`. Context2Anki's direct runtime dependencies currently declare the MIT license. Development tooling also includes Apache-2.0 and MPL-2.0 components.
+
+ODH and Saladict informed product and browser-edge-case research. Context2Anki is a separate Manifest V3 implementation and does not intentionally copy their branding or bundled dictionary content. See `docs/2026.07.29-context2anki-reference-analysis.md`.
+
+## Runtime services
+
+Context2Anki does not bundle dictionary definitions or pronunciation audio. It requests them at runtime and uses them only for the user's lookup or personal Anki card. DeepSeek requests use the user's own API key.
+
+Use of DeepSeek, Bing Dictionary, Youdao, Anki, and AnkiConnect remains subject to their respective terms. This repository does not grant rights to third-party responses, audio, names, or trademarks. Maintainers should verify provider terms before distributing a store build.
+
+## Branding
+
+The MIT license covers the project source code and documentation, but does not grant trademark rights in the Context2Anki name or branding. Files under `public/icon/`, `docs/assets/`, and `docs/logo-candidates.*` are excluded from the MIT license unless separately stated.

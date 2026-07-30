@@ -19,9 +19,15 @@ export default defineConfig({
     permissions: ['storage'],
     host_permissions: [
       'https://dict.youdao.com/*',
+      'https://cn.bing.com/*',
       'https://api.deepseek.com/*',
       'http://127.0.0.1/*',
       'http://localhost/*'
+    ],
+    optional_host_permissions: [
+      'https://api.openai.com/*',
+      'https://api.moonshot.cn/*',
+      'https://generativelanguage.googleapis.com/*'
     ],
     action: {
       default_title: 'Context2Anki',

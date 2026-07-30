@@ -1,0 +1,42 @@
+name: Bug report
+description: Report a reproducible Context2Anki problem.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Do not include API keys, private webpage text, Chrome profiles, or Anki collections.
+  - type: input
+    id: version
+    attributes:
+      label: Revision or version
+      placeholder: Commit SHA or extension version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Provide the smallest public-page example and exact steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed credentials and private content from this report.
+          required: true

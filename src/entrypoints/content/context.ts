@@ -2,6 +2,7 @@ import { normalizeSelectedText } from '../../domain/text';
 import type { SelectionSnapshot } from '../../domain/types';
 
 const ignoredTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+const maximumContextLength = 20_000;
 
 function isEditable(node: Node | null): boolean {
   const element = node instanceof Element ? node : node?.parentElement;
@@ -42,7 +43,15 @@ function sentenceFor(text: string, offset: number, selected: string): string {
   const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
   for (const segment of segmenter.segment(text)) {
     if (offset >= segment.index && offset <= segment.index + segment.segment.length) {
-      return normalizeSelectedText(segment.segment);
+      const sentence = normalizeSelectedText(segment.segment);
+      if (sentence.length <= maximumContextLength) return sentence;
+      const selectedIndex = sentence.indexOf(selected);
+      const center = selectedIndex >= 0 ? selectedIndex + selected.length / 2 : 0;
+      const start = Math.min(
+        Math.max(0, Math.floor(center - maximumContextLength / 2)),
+        sentence.length - maximumContextLength
+      );
+      return sentence.slice(start, start + maximumContextLength).trim();
     }
   }
   const index = text.indexOf(selected);
@@ -53,18 +62,19 @@ function sentenceFor(text: string, offset: number, selected: string): string {
 export interface CapturedSelection {
   snapshot: SelectionSnapshot;
   rect: DOMRect;
-  actionRect: DOMRect;
+  actionPoint: { x: number; y: number };
 }
 
-function selectionEndRect(selection: Selection, range: Range, fallback: DOMRect): DOMRect {
+function selectionEndPoint(selection: Selection, range: Range, fallback: DOMRect): { x: number; y: number } {
   const fragments = Array.from(range.getClientRects());
-  if (fragments.length === 0) return fallback;
+  if (fragments.length === 0) return { x: fallback.right, y: fallback.bottom };
   // `focus` is where the user's pointer ended after dragging, including backward selections.
   const focusAtRangeEnd = selection.focusNode === range.endContainer && selection.focusOffset === range.endOffset;
-  return focusAtRangeEnd ? fragments.at(-1) ?? fallback : fragments[0] ?? fallback;
+  const fragment = focusAtRangeEnd ? fragments.at(-1) ?? fallback : fragments[0] ?? fallback;
+  return { x: focusAtRangeEnd ? fragment.right : fragment.left, y: fragment.bottom };
 }
 
-export function captureSelection(): CapturedSelection | null {
+export function captureSelection(actionPoint?: { x: number; y: number }): CapturedSelection | null {
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
   const range = selection.getRangeAt(0);
@@ -80,11 +90,13 @@ export function captureSelection(): CapturedSelection | null {
       requestId: crypto.randomUUID(),
       text,
       context: context || text,
-      pageTitle: document.title,
-      pageUrl: location.href,
+      pageTitle: document.title.slice(0, 1000),
+      pageUrl: location.href.slice(0, 20_000),
       isWord: /^[A-Za-z]+(?:['’][A-Za-z]+|-[A-Za-z]+)*$/.test(text)
     },
     rect,
-    actionRect: selectionEndRect(selection, range, rect)
+    actionPoint: actionPoint && Number.isFinite(actionPoint.x) && Number.isFinite(actionPoint.y)
+      ? actionPoint
+      : selectionEndPoint(selection, range, rect)
   };
 }

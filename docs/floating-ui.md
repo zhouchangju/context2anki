@@ -3,7 +3,8 @@
 ## Interaction contract
 
 - **One word:** open the lookup card automatically.
-- **Multiple words:** place one AI trigger at the drag end, near the user's pointer. The trigger does not call DeepSeek until clicked.
+- **Multiple words:** place one AI trigger at the actual pointer-up coordinate, including right-to-left selections. The trigger does not call the configured AI provider until clicked.
+- **Original-text anchor:** after analysis, keep the exact selected phrase or sentence visible in a read-only **原文** block. Provider-normalized text must not replace this source anchor; show the surrounding context separately only when it differs from the selection.
 - **Card placement:** prefer the side of the selection with more vertical space, keep the card inside the viewport, and allow internal scrolling only when necessary.
 - **Dismissal:** keep a card open during scrolling and pointer movement. Close it only on Escape, a new selection, or an explicit click outside the extension UI.
 

@@ -13,7 +13,7 @@ Apply these principles to every non-trivial change:
 
 - `src/entrypoints/` contains Manifest V3 entrypoints: `background.ts`, the content script, and the React options page.
 - `src/entrypoints/content/` owns selection capture, floating-card state, and page interaction.
-- `src/services/` contains external boundaries: Youdao, DeepSeek, AnkiConnect, audio, and extension storage.
+- `src/services/` contains external boundaries: Youdao, Bing, DeepSeek, AnkiConnect, audio, and extension storage.
 - `src/domain/` contains shared types, schemas, normalization, and escaping. Keep provider-specific logic out of it.
 - `src/styles/content.css` styles the Shadow DOM UI; `tests/` holds Vitest tests; `docs/` records product decisions.
 
@@ -34,4 +34,4 @@ Use Vitest with `*.test.ts` names. Test observable parsing, mapping, and error b
 
 Never commit API keys, Anki collections, or Chrome profile data. Keep keys in `chrome.storage.local`, preserve minimal host permissions, and render webpage/model output as text rather than HTML.
 
-The repository has no established Git history. Use focused Conventional Commit-style messages, e.g. `fix: retain card while scrolling`. PRs should describe the user-visible behavior, verification commands, permission or Anki schema changes, and screenshots for floating-card UI work.
+Use the repository's focused Conventional Commit style, e.g. `fix: retain card while scrolling`. PRs should describe the user-visible behavior, verification commands, permission or Anki schema changes, and screenshots for floating-card UI work.

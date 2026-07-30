@@ -1,26 +1,32 @@
+import { isAllowedAnkiUrl, validateAnkiFieldMap } from '../domain/anki';
 import { normalizeForKey, sha256, toAnkiHtml } from '../domain/text';
-import { PublicError, type AddToAnkiResult, type CardDraft, type Settings } from '../domain/types';
-
-const requiredFields = [
-  'Text',
-  'Pronunciation',
-  'Audio',
-  'Meaning',
-  'Notes',
-  'Context',
-  'SourceTitle',
-  'SourceUrl',
-  'CapturedAt',
-  'UniqueKey'
-];
+import {
+  PublicError,
+  type AddToAnkiResult,
+  type AnkiFieldKey,
+  type AnkiFieldMapping,
+  type AnkiMetadata,
+  type CardDraft,
+  type Settings
+} from '../domain/types';
+import { isSupportedDictionaryAudioUrl } from './audio';
 
 interface AnkiResponse<T> {
   result: T;
   error: string | null;
 }
 
+const ankiWriteActions = new Set(['addNote', 'findNotes', 'storeMediaFile']);
+
 export class AnkiConnectClient {
-  constructor(private readonly baseUrl: string) {}
+  private readonly baseUrl: string;
+
+  constructor(baseUrl: string) {
+    if (!isAllowedAnkiUrl(baseUrl)) {
+      throw new PublicError('ANKI_SETUP_FAILED', 'AnkiConnect 仅允许使用本机 http://127.0.0.1 或 http://localhost 地址。');
+    }
+    this.baseUrl = new URL(baseUrl.trim()).toString();
+  }
 
   async invoke<T>(action: string, params: Record<string, unknown> = {}): Promise<T> {
     let response: Response;
@@ -38,30 +44,57 @@ export class AnkiConnectClient {
       throw new PublicError('ANKI_OFFLINE', `AnkiConnect 请求失败（HTTP ${response.status}）。`, true);
     }
 
-    const body = (await response.json()) as AnkiResponse<T>;
+    let rawBody: unknown;
+    try {
+      rawBody = await response.json();
+    } catch {
+      throw new PublicError('ANKI_OFFLINE', 'AnkiConnect 返回了无法解析的响应，请检查地址和端口。', true);
+    }
+    if (typeof rawBody !== 'object' || rawBody === null ||
+        !('result' in rawBody) || !('error' in rawBody) ||
+        ((rawBody as { error: unknown }).error !== null &&
+          typeof (rawBody as { error: unknown }).error !== 'string')) {
+      throw new PublicError('ANKI_OFFLINE', 'AnkiConnect 返回格式不符合预期，请检查地址和端口。', true);
+    }
+    const body = rawBody as AnkiResponse<T>;
     if (body.error) {
-      throw new PublicError('ANKI_WRITE_FAILED', `AnkiConnect：${body.error}`, true);
+      throw new PublicError(
+        ankiWriteActions.has(action) ? 'ANKI_WRITE_FAILED' : 'ANKI_SETUP_FAILED',
+        `AnkiConnect：${body.error}`,
+        true
+      );
     }
     return body.result;
   }
 }
 
-function modelTemplates() {
+function fieldBlock(field: string, html: string): string {
+  return field ? `{{#${field}}}${html}{{/${field}}}` : '';
+}
+
+function modelTemplates(mapping: AnkiFieldMapping) {
+  const source = mapping.sourceUrl
+    ? fieldBlock(
+        mapping.sourceUrl,
+        `<div class="c2a-source"><a href="{{${mapping.sourceUrl}}}">${mapping.sourceTitle ? `{{${mapping.sourceTitle}}}` : `{{${mapping.sourceUrl}}}`}</a></div>`
+      )
+    : fieldBlock(mapping.sourceTitle, `<div class="c2a-source">{{${mapping.sourceTitle}}}</div>`);
+
   return [
     {
       Name: 'Recognition',
       Front: `
-<div class="c2a-text">{{Text}}</div>
-{{#Pronunciation}}<div class="c2a-pronunciation">/{{Pronunciation}}/</div>{{/Pronunciation}}
-{{#Audio}}<div class="c2a-audio">{{Audio}}</div>{{/Audio}}
-{{#Context}}<div class="c2a-context">{{Context}}</div>{{/Context}}
+<div class="c2a-text">{{${mapping.text}}}</div>
+${fieldBlock(mapping.pronunciation, `<div class="c2a-pronunciation">/{{${mapping.pronunciation}}}/</div>`)}
+${fieldBlock(mapping.audio, `<div class="c2a-audio">{{${mapping.audio}}}</div>`)}
+${fieldBlock(mapping.context, `<div class="c2a-context">{{${mapping.context}}}</div>`)}
 `,
       Back: `
 {{FrontSide}}
 <hr id="answer">
-<div class="c2a-meaning">{{Meaning}}</div>
-{{#Notes}}<div class="c2a-notes">{{Notes}}</div>{{/Notes}}
-{{#SourceTitle}}<div class="c2a-source"><a href="{{SourceUrl}}">{{SourceTitle}}</a></div>{{/SourceTitle}}
+<div class="c2a-meaning">{{${mapping.meaning}}}</div>
+${fieldBlock(mapping.notes, `<div class="c2a-notes">{{${mapping.notes}}}</div>`)}
+${source}
 `
     }
   ];
@@ -79,34 +112,81 @@ const modelCss = `
 .c2a-source a { color: inherit; }
 `;
 
-export async function setupAnki(settings: Settings): Promise<void> {
-  const client = new AnkiConnectClient(settings.ankiUrl);
+function assertValidMapping(mapping: AnkiFieldMapping, fieldNames?: string[]): void {
+  const errors = validateAnkiFieldMap(mapping, fieldNames);
+  if (errors.length > 0) {
+    throw new PublicError('ANKI_SETUP_FAILED', errors[0] ?? 'Anki 字段映射无效。');
+  }
+}
+
+async function connect(client: AnkiConnectClient): Promise<number> {
   await client.invoke('requestPermission');
-  await client.invoke('version');
+  return client.invoke<number>('version');
+}
+
+export async function getAnkiMetadata(
+  ankiUrl: string,
+  modelName: string
+): Promise<AnkiMetadata> {
+  const client = new AnkiConnectClient(ankiUrl);
+  const version = await connect(client);
+  const [deckNames, modelNames] = await Promise.all([
+    client.invoke<string[]>('deckNames'),
+    client.invoke<string[]>('modelNames')
+  ]);
+  const fieldNames = modelName && modelNames.includes(modelName)
+    ? await client.invoke<string[]>('modelFieldNames', { modelName })
+    : [];
+  return {
+    version,
+    deckNames,
+    modelNames,
+    modelName,
+    fieldNames
+  };
+}
+
+export async function setupAnki(settings: Settings): Promise<AnkiMetadata> {
+  const client = new AnkiConnectClient(settings.ankiUrl);
+  const version = await connect(client);
   const decks = await client.invoke<string[]>('deckNames');
+  const models = await client.invoke<string[]>('modelNames');
+  const modelExists = models.includes(settings.modelName);
+  let fields: string[];
+  if (modelExists) {
+    fields = await client.invoke<string[]>('modelFieldNames', { modelName: settings.modelName });
+    assertValidMapping(settings.ankiFieldMap, fields);
+  } else {
+    assertValidMapping(settings.ankiFieldMap);
+    fields = Object.values(settings.ankiFieldMap).filter(Boolean);
+  }
+
   if (!decks.includes(settings.deckName)) {
     await client.invoke('createDeck', { deck: settings.deckName });
+    decks.push(settings.deckName);
   }
 
-  const models = await client.invoke<string[]>('modelNames');
-  if (!models.includes(settings.modelName)) {
+  if (!modelExists) {
+    const inOrderFields = Object.values(settings.ankiFieldMap).filter(Boolean);
     await client.invoke('createModel', {
       modelName: settings.modelName,
-      inOrderFields: requiredFields,
+      inOrderFields,
       css: modelCss,
-      cardTemplates: modelTemplates(),
+      cardTemplates: modelTemplates(settings.ankiFieldMap),
       isCloze: false
     });
+    models.push(settings.modelName);
+    fields = await client.invoke<string[]>('modelFieldNames', { modelName: settings.modelName });
+    assertValidMapping(settings.ankiFieldMap, fields);
   }
 
-  const fields = await client.invoke<string[]>('modelFieldNames', { modelName: settings.modelName });
-  const missing = requiredFields.filter(field => !fields.includes(field));
-  if (missing.length > 0) {
-    throw new PublicError(
-      'ANKI_SETUP_FAILED',
-      `现有 ${settings.modelName} Note Type 缺少字段：${missing.join('、')}。`
-    );
-  }
+  return {
+    version,
+    deckNames: decks,
+    modelNames: models,
+    modelName: settings.modelName,
+    fieldNames: fields
+  };
 }
 
 async function toBase64(url: string): Promise<string> {
@@ -119,7 +199,7 @@ async function toBase64(url: string): Promise<string> {
 }
 
 async function storeAudio(client: AnkiConnectClient, draft: CardDraft): Promise<string> {
-  if (!draft.audioUrl) return '';
+  if (!draft.audioUrl || !isSupportedDictionaryAudioUrl(draft.audioUrl)) return '';
   try {
     const contentHash = (await sha256(draft.audioUrl)).slice(0, 16);
     const filename = `context2anki-us-${contentHash}.mp3`;
@@ -134,43 +214,66 @@ async function storeAudio(client: AnkiConnectClient, draft: CardDraft): Promise<
   }
 }
 
+export function mapAnkiFields(
+  mapping: AnkiFieldMapping,
+  values: Record<AnkiFieldKey, string>
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(mapping)
+      .filter((entry): entry is [AnkiFieldKey, string] => Boolean(entry[1]))
+      .map(([key, field]) => [field, values[key]])
+  );
+}
+
+export function buildAnkiTags(draft: CardDraft): string[] {
+  let sourceHost = 'unknown-source';
+  try {
+    sourceHost = new URL(draft.pageUrl).hostname.replace(/[^A-Za-z0-9_-]/g, '_');
+  } catch {
+    // Preserve a stable fallback tag for malformed source URLs.
+  }
+  return [
+    'context2anki',
+    draft.source,
+    ...(draft.dictionaryId ? [`dictionary-${draft.dictionaryId}`] : []),
+    sourceHost
+  ];
+}
+
 export async function addToAnki(draft: CardDraft, settings: Settings): Promise<AddToAnkiResult> {
+  assertValidMapping(settings.ankiFieldMap);
   const client = new AnkiConnectClient(settings.ankiUrl);
   const uniqueKey = await sha256(`${normalizeForKey(draft.text)}\n${normalizeForKey(draft.context)}`);
-  const existing = await client.invoke<number[]>('findNotes', {
-    query: `note:"${settings.modelName}" UniqueKey:${uniqueKey}`
-  });
-  if (existing.length > 0) return { status: 'duplicate' };
+  const uniqueKeyField = settings.ankiFieldMap.uniqueKey;
+  if (uniqueKeyField) {
+    const escapedModelName = settings.modelName.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+    const escapedField = uniqueKeyField.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+    const existing = await client.invoke<number[]>('findNotes', {
+      query: `note:"${escapedModelName}" "${escapedField}:${uniqueKey}"`
+    });
+    if (existing.length > 0) return { status: 'duplicate' };
+  }
 
   const audio = await storeAudio(client, draft);
   const context = normalizeForKey(draft.context) === normalizeForKey(draft.text) ? '' : draft.context;
-  const tags = [
-    'context2anki',
-    draft.source,
-    (() => {
-      try {
-        return new URL(draft.pageUrl).hostname.replace(/[^A-Za-z0-9_-]/g, '_');
-      } catch {
-        return 'unknown-source';
-      }
-    })()
-  ];
+  const capturedAt = new Date().toISOString();
+  const tags = buildAnkiTags(draft);
   const noteId = await client.invoke<number>('addNote', {
     note: {
       deckName: settings.deckName,
       modelName: settings.modelName,
-      fields: {
-        Text: toAnkiHtml(draft.text),
-        Pronunciation: toAnkiHtml(draft.pronunciation ?? ''),
-        Audio: audio,
-        Meaning: toAnkiHtml(draft.meaning),
-        Notes: toAnkiHtml(draft.notes.join('\n')),
-        Context: toAnkiHtml(context),
-        SourceTitle: toAnkiHtml(draft.pageTitle),
-        SourceUrl: toAnkiHtml(draft.pageUrl),
-        CapturedAt: new Date().toISOString(),
-        UniqueKey: uniqueKey
-      },
+      fields: mapAnkiFields(settings.ankiFieldMap, {
+        text: toAnkiHtml(draft.text),
+        pronunciation: toAnkiHtml(draft.pronunciation ?? ''),
+        audio,
+        meaning: toAnkiHtml(draft.meaning),
+        notes: toAnkiHtml(draft.notes.join('\n')),
+        context: toAnkiHtml(context),
+        sourceTitle: toAnkiHtml(draft.pageTitle),
+        sourceUrl: toAnkiHtml(draft.pageUrl),
+        capturedAt,
+        uniqueKey
+      }),
       tags,
       options: { allowDuplicate: true }
     }

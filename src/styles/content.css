@@ -9,13 +9,13 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 button:hover:not(:disabled) { background: #05603a; }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: default; opacity: .72; }
-.c2a-icon, .c2a-close, .c2a-link, .c2a-audio-button { background: transparent; color: #475467; }
-.c2a-icon:hover:not(:disabled), .c2a-close:hover:not(:disabled), .c2a-link:hover:not(:disabled), .c2a-audio-button:hover:not(:disabled) { background: #f2f4f7; color: #182230; }
-.c2a-close { position: absolute; right: 5px; top: 5px; min-height: 24px; padding: 3px 7px; font-size: 17px; line-height: 1; }
-.c2a-topline { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px; padding-right: 26px; }
+.c2a-icon, .c2a-link, .c2a-audio-button { background: transparent; color: #475467; }
+.c2a-icon:hover:not(:disabled), .c2a-link:hover:not(:disabled), .c2a-audio-button:hover:not(:disabled) { background: #f2f4f7; color: #182230; }
+.c2a-topline { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px; }
 .c2a-headword { min-width: 0; font-size: 18px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
-.c2a-sentence-header { display: flex; align-items: center; justify-content: space-between; min-height: 25px; padding-right: 26px; color: #344054; font-size: 12px; font-weight: 750; }
+.c2a-sentence-header { display: flex; align-items: center; justify-content: space-between; min-height: 25px; color: #344054; font-size: 12px; font-weight: 750; }
 .c2a-header-actions { display: flex; align-items: center; gap: 4px; }
+.c2a-target-text { margin: 3px 0 0; padding: 7px 8px; border: 1px solid #eaecf0; border-radius: 7px; background: #f9fafb; color: #182230; font-size: 13px; font-weight: 650; line-height: 1.42; overflow-wrap: anywhere; white-space: pre-wrap; }
 .c2a-pronunciation { margin-top: 3px; color: #667085; font-size: 13px; }
 .c2a-top-button { min-width: 26px; min-height: 25px; padding: 4px 5px; border: 1px solid #eaecf0; background: #fff; color: #475467; font-size: 10px; }
 .c2a-top-button:hover:not(:disabled) { background: #f2f4f7; color: #182230; }
@@ -33,7 +33,7 @@ button:disabled { cursor: default; opacity: .72; }
 textarea { width: 100%; resize: vertical; min-height: 40px; overflow-y: hidden; border: 1px solid #d0d5dd; border-radius: 7px; padding: 7px 8px; color: #182230; background: #fff; font: 13px/1.42 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .c2a-add-notes { min-height: 24px; margin-top: 7px; padding: 3px 0; color: #667085; background: transparent; font-weight: 600; }
 .c2a-add-notes:hover:not(:disabled) { color: #344054; background: transparent; }
-.c2a-context { display: -webkit-box; overflow: hidden; margin: 9px 0 0; padding: 8px 9px; border-left: 3px solid #84ca9d; background: #f0fdf4; color: #475467; font-size: 12px; line-height: 1.42; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.c2a-context { margin: 9px 0 0; padding: 8px 9px; border-left: 3px solid #84ca9d; background: #f0fdf4; color: #475467; font-size: 12px; line-height: 1.42; }
 .c2a-notice, .c2a-inline-error { margin: 8px 0 0; color: #475467; font-size: 12px; }
 .c2a-inline-error { margin: 0; color: #b42318; max-width: 180px; }
 .c2a-initial-loading, .c2a-empty { display: flex; align-items: center; gap: 7px; min-height: 42px; color: #475467; }
