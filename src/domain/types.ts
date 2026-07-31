@@ -105,6 +105,13 @@ export type RequestMessage =
   | { type: 'TEST_AI' }
   | { type: 'OPEN_OPTIONS' };
 
+export type ContentControlMessage =
+  | { type: 'TOGGLE_PAGE_CAPTURE' };
+
+export interface PageCaptureState {
+  enabled: boolean;
+}
+
 export type ResponseMessage<T> =
   | { ok: true; data: T }
   | { ok: false; error: { code: PublicErrorCode; message: string; retryable: boolean } };

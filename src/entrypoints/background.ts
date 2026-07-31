@@ -11,9 +11,13 @@ import { isEnglishWord } from '../domain/text';
 import {
   PublicError,
   type AnkiFieldMapping,
+  type ContentControlMessage,
+  type PageCaptureState,
   type RequestMessage,
   type ResponseMessage
 } from '../domain/types';
+
+const togglePageCaptureMenuId = 'toggle-page-capture';
 
 const requestTypes = new Set<RequestMessage['type']>([
   'LOOKUP_WORD',
@@ -132,8 +136,57 @@ function asError(error: unknown): ResponseMessage<never> {
   };
 }
 
+function isPageCaptureState(value: unknown): value is PageCaptureState {
+  return typeof value === 'object' && value !== null &&
+    'enabled' in value && typeof value.enabled === 'boolean';
+}
+
+async function togglePageCapture(tabId: number): Promise<void> {
+  const response = await chrome.tabs.sendMessage<ContentControlMessage, PageCaptureState>(tabId, {
+    type: 'TOGGLE_PAGE_CAPTURE'
+  });
+  if (!isPageCaptureState(response)) return;
+  await chrome.action.setBadgeText({ tabId, text: response.enabled ? 'ON' : '' });
+  await chrome.action.setTitle({
+    tabId,
+    title: response.enabled ? 'Context2Anki：本页划词已开启' : 'Context2Anki：本页划词已关闭'
+  });
+}
+
+function clearPageCaptureIndicator(tabId: number): void {
+  void chrome.action.setBadgeText({ tabId, text: '' });
+  void chrome.action.setTitle({ tabId, title: 'Context2Anki' });
+}
+
 export default defineBackground(() => {
   void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+
+  chrome.runtime.onInstalled.addListener(() => {
+    void chrome.contextMenus.removeAll().then(() => {
+      chrome.contextMenus.create({
+        id: togglePageCaptureMenuId,
+        title: 'Context2Anki：开启/关闭本页划词',
+        contexts: ['page', 'selection'],
+        documentUrlPatterns: ['http://*/*', 'https://*/*']
+      });
+    });
+  });
+
+  const onPageCaptureToggle = (tab?: chrome.tabs.Tab) => {
+    if (tab?.id === undefined) return;
+    const tabId = tab.id;
+    void togglePageCapture(tabId).catch(() => {
+      clearPageCaptureIndicator(tabId);
+    });
+  };
+
+  chrome.contextMenus.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === togglePageCaptureMenuId) onPageCaptureToggle(tab);
+  });
+  chrome.action.onClicked.addListener(onPageCaptureToggle);
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.status === 'loading') clearPageCaptureIndicator(tabId);
+  });
 
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     void (async () => {

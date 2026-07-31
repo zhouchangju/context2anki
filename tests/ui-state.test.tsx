@@ -48,10 +48,25 @@ function dictionaryResult(text: string): LookupResult {
   };
 }
 
+type RuntimeMessageListener = Parameters<typeof chrome.runtime.onMessage.addListener>[0];
+
 describe('content request lifecycle', () => {
   let container: HTMLDivElement;
   let root: Root;
   let sendMessageMock: ReturnType<typeof vi.fn>;
+  let runtimeMessageListener: RuntimeMessageListener | undefined;
+
+  const togglePageCapture = () => {
+    const sendResponse = vi.fn();
+    act(() => {
+      runtimeMessageListener?.(
+        { type: 'TOGGLE_PAGE_CAPTURE' },
+        {} as chrome.runtime.MessageSender,
+        sendResponse
+      );
+    });
+    return sendResponse;
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -60,11 +75,18 @@ describe('content request lifecycle', () => {
       toString: () => 'selected'
     } as Selection);
     sendMessageMock = vi.fn();
+    runtimeMessageListener = undefined;
     vi.stubGlobal('chrome', {
       runtime: {
         id: 'test-extension',
         getURL: (path: string) => path,
-        sendMessage: sendMessageMock
+        sendMessage: sendMessageMock,
+        onMessage: {
+          addListener: vi.fn((listener: RuntimeMessageListener) => {
+            runtimeMessageListener = listener;
+          }),
+          removeListener: vi.fn()
+        }
       }
     });
     (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -83,10 +105,41 @@ describe('content request lifecycle', () => {
     vi.useRealTimers();
   });
 
+  it('stays quiet until page capture is enabled', () => {
+    captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
+      vi.advanceTimersByTime(80);
+    });
+
+    expect(captureSelectionMock).not.toHaveBeenCalled();
+    expect(sendMessageMock).not.toHaveBeenCalled();
+    expect(container.querySelector('.c2a-panel')).toBeNull();
+    expect(container.querySelector('.c2a-toolbar')).toBeNull();
+  });
+
+  it('toggles page capture and ignores right-clicks', () => {
+    captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
+
+    const response = togglePageCapture();
+    expect(response).toHaveBeenCalledWith({ enabled: true });
+    expect(container.textContent).toContain('本页划词已开启');
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup', { button: 2, clientX: 120, clientY: 40 }));
+      vi.advanceTimersByTime(80);
+    });
+
+    expect(captureSelectionMock).not.toHaveBeenCalled();
+    expect(sendMessageMock).not.toHaveBeenCalled();
+  });
+
   it('does not reopen a card after Escape while a lookup is pending', async () => {
     const lookup = deferred<unknown>();
     captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
     sendMessageMock.mockReturnValue(lookup.promise);
+    togglePageCapture();
 
     act(() => {
       window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
@@ -102,7 +155,8 @@ describe('content request lifecycle', () => {
       await lookup.promise;
     });
 
-    expect(container.textContent).toBe('');
+    expect(container.querySelector('.c2a-panel')).toBeNull();
+    expect(container.querySelector('.c2a-toolbar')).toBeNull();
   });
 
   it('keeps the newest selection when lookup responses arrive out of order', async () => {
@@ -114,6 +168,7 @@ describe('content request lifecycle', () => {
     sendMessageMock
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
+    togglePageCapture();
 
     act(() => {
       window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
@@ -150,6 +205,7 @@ describe('content request lifecycle', () => {
         notes: []
       } satisfies LookupResult
     });
+    togglePageCapture();
 
     act(() => {
       window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
@@ -163,6 +219,30 @@ describe('content request lifecycle', () => {
 
     expect(container.querySelector('.c2a-target-text')?.textContent).toBe('On the Struggle Bus');
     expect(container.textContent).toContain('陷入困境');
+  });
+
+  it('closes the card and invalidates a pending lookup when page capture is disabled', async () => {
+    const lookup = deferred<unknown>();
+    captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
+    sendMessageMock.mockReturnValue(lookup.promise);
+    togglePageCapture();
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
+      vi.advanceTimersByTime(80);
+    });
+    expect(container.textContent).toContain('正在查询词典');
+
+    const response = togglePageCapture();
+    expect(response).toHaveBeenCalledWith({ enabled: false });
+    expect(container.querySelector('.c2a-panel')).toBeNull();
+
+    await act(async () => {
+      lookup.resolve({ ok: true, data: dictionaryResult('alpha') });
+      await lookup.promise;
+    });
+
+    expect(container.querySelector('.c2a-panel')).toBeNull();
   });
 });
 

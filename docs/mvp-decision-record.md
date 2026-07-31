@@ -4,6 +4,7 @@ This record supersedes any conflicting scope in the earlier v1.1 PRD and technic
 
 ## Product behavior
 
+- Page capture is off by default. The browser toolbar icon and a Context2Anki page/selection context-menu item toggle it only for the current document; refresh, navigation, and other tabs start off. While off, selection does not render UI or call a provider.
 - Selecting one English word automatically queries the configured Youdao or Bing dictionary. It does not call an AI model automatically.
 - Dictionary selection lives in settings and affects future lookups; the result card still shows one concise result rather than multiple dictionaries.
 - Selecting two or more words shows only the compact Context2Anki AI trigger icon at the selection drag end. The configured AI provider is called only after the user presses it.

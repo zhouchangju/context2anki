@@ -5,15 +5,16 @@ Context2Anki is a Manifest V3 Chrome extension built with WXT, React, TypeScript
 ## Runtime flow
 
 ```text
-Page selection → content script → background service worker → provider / AnkiConnect
+Toolbar icon or context-menu toggle → content script page mode → selection → background service worker → provider / AnkiConnect
 ```
 
-The content script captures only the active selection, nearby sentence, title, and URL. It renders the floating card inside a Shadow DOM root so page CSS does not affect the extension UI.
+The background worker creates the page/selection context-menu item and forwards both it and toolbar-icon clicks to the active tab. The content script keeps page-capture mode in document memory, so it starts off for every document and is never stored in user settings. Only while enabled does it capture the active selection, nearby sentence, title, and URL. It renders the floating card inside a Shadow DOM root so page CSS does not affect the extension UI.
 
 - A single English word automatically calls the selected Youdao or Bing adapter.
 - A multi-word selection shows an explicit AI trigger; only that click calls the configured AI provider.
 - The background worker owns network requests, API keys, audio retrieval, AnkiConnect calls, and settings. Content scripts never read the API key.
 - The compact AI trigger loads a packaged, web-accessible icon through `chrome.runtime.getURL`; it is not fetched from the page or a remote host.
+- Disabling page capture clears the visible card and invalidates its active request ID; late provider responses cannot reopen it. A tab navigation also clears the toolbar `ON` badge.
 
 ## Floating UI lifecycle
 

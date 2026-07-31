@@ -16,7 +16,7 @@ export default defineConfig({
       '48': 'icon/context2anki-48.png',
       '128': 'icon/context2anki-128.png'
     },
-    permissions: ['storage'],
+    permissions: ['storage', 'contextMenus'],
     host_permissions: [
       'https://dict.youdao.com/*',
       'https://cn.bing.com/*',

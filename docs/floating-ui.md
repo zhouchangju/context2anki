@@ -2,6 +2,7 @@
 
 ## Interaction contract
 
+- **Page capture mode:** off by default. Use the browser toolbar icon or `Context2Anki：开启/关闭本页划词` from the page context menu to toggle the current document. The toolbar shows `ON` while enabled; no permanent in-page launcher is rendered.
 - **One word:** open the lookup card automatically.
 - **Multiple words:** place one AI trigger at the actual pointer-up coordinate, including right-to-left selections. The trigger does not call the configured AI provider until clicked.
 - **Original-text anchor:** after analysis, keep the exact selected phrase or sentence visible in a read-only **原文** block. Provider-normalized text must not replace this source anchor; show the surrounding context separately only when it differs from the selection.

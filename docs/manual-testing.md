@@ -16,6 +16,8 @@ Provider setup and permission behavior are documented in [AI provider configurat
 
 ## Reading flow
 
+- On a newly opened or refreshed page, select a word and a phrase: neither a card nor an AI trigger should appear, and no provider request should be made.
+- Click the pinned Context2Anki toolbar icon: confirm a temporary `本页划词已开启` notice and an `ON` badge. Use the right-click page or selection menu item to turn it off and confirm the badge clears.
 - With each dictionary selected and saved, select one English word: a compact card should show that provider's concise Chinese meanings, American IPA, and playable US audio. The audio control must not resize or rebuild the card.
 - Select a phrase or sentence: the transparent Context2Anki trigger icon should appear at the drag end. No AI request should occur until it is clicked.
 - Switch to another provider and save a new key. Confirm the next phrase analysis uses that provider without reloading the reading page.
@@ -25,6 +27,8 @@ Provider setup and permission behavior are documented in [AI provider configurat
 - Confirm the AI card keeps the exact selected phrase or sentence in the read-only **原文** block. Provider-normalized text must not replace it, and a different surrounding context should appear separately below the editable result.
 - Verify the card remains visible while scrolling or moving the pointer, and closes only after clicking outside it or pressing Escape.
 - While a dictionary or AI request is still pending, press Escape or click outside; confirm its late response does not reopen the card.
+- While a dictionary or AI request is still pending, disable page capture from the toolbar or context menu; confirm the card closes and its late response does not reopen it.
+- Right-click a selection while page capture is enabled; confirm opening the context menu does not itself trigger a lookup. Refresh or navigate the tab and confirm capture is off and the `ON` badge is cleared.
 - Make two selections quickly while the first lookup is still pending; confirm an older response cannot replace the newer selection.
 - Check that the card chooses the side of the selection with more vertical space.
 - With a narrow viewport, select content near the bottom edge and confirm the card opens above when that side has more room.

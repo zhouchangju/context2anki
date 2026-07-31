@@ -1,5 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CardDraft, LookupResult, PublicErrorCode, SelectionSnapshot } from '../../domain/types';
+import type {
+  CardDraft,
+  ContentControlMessage,
+  LookupResult,
+  PageCaptureState,
+  PublicErrorCode,
+  SelectionSnapshot
+} from '../../domain/types';
 import { captureSelection } from './context';
 import { actionPosition } from './position';
 
@@ -61,6 +68,11 @@ function inlineError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+function isContentControlMessage(value: unknown): value is ContentControlMessage {
+  return typeof value === 'object' && value !== null &&
+    'type' in value && value.type === 'TOGGLE_PAGE_CAPTURE';
+}
+
 function base64ToBuffer(base64: string): ArrayBuffer {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -105,9 +117,12 @@ export function ContentApp() {
   const [showNotes, setShowNotes] = useState(false);
   const [ankiSaved, setAnkiSaved] = useState(false);
   const [needsPageRefresh, setNeedsPageRefresh] = useState(false);
+  const [pageCaptureNotice, setPageCaptureNotice] = useState('');
   const audioContext = useRef<AudioContext | null>(null);
   const activeSelectionId = useRef<string | null>(null);
   const isUiPointer = useRef(false);
+  const pageCaptureEnabled = useRef(false);
+  const pageCaptureNoticeTimer = useRef<number | undefined>(undefined);
 
   const reset = () => {
     activeSelectionId.current = null;
@@ -116,6 +131,12 @@ export function ContentApp() {
     setAnkiSaved(false);
     setNeedsPageRefresh(false);
     setView({ kind: 'hidden' });
+  };
+
+  const showPageCaptureNotice = (enabled: boolean) => {
+    window.clearTimeout(pageCaptureNoticeTimer.current);
+    setPageCaptureNotice(enabled ? '本页划词已开启' : '本页划词已关闭');
+    pageCaptureNoticeTimer.current = window.setTimeout(() => setPageCaptureNotice(''), 1400);
   };
 
   const showResult = (selection: SelectionSnapshot, rect: DOMRect, result: LookupResult) => {
@@ -170,14 +191,14 @@ export function ContentApp() {
       node instanceof HTMLElement && node.id.includes('context2anki-root')
     );
     const onPointerUp = (event: PointerEvent) => {
-      if (isUiPointer.current || ownUi(event)) {
+      if (!pageCaptureEnabled.current || event.button !== 0 || isUiPointer.current || ownUi(event)) {
         isUiPointer.current = false;
         return;
       }
       window.clearTimeout(timer);
       const actionPoint = { x: event.clientX, y: event.clientY };
       timer = window.setTimeout(() => {
-        if (!window.getSelection()?.toString()) return;
+        if (!pageCaptureEnabled.current || !window.getSelection()?.toString()) return;
         const captured = captureSelection(actionPoint);
         if (!captured) return;
         setPending(null);
@@ -209,22 +230,50 @@ export function ContentApp() {
     };
   }, []);
 
+  useEffect(() => {
+    const runtimeMessage = chrome.runtime?.onMessage;
+    if (!runtimeMessage) return;
+    const onMessage = (
+      message: unknown,
+      _sender: chrome.runtime.MessageSender,
+      sendResponse: (response?: PageCaptureState) => void
+    ) => {
+      if (!isContentControlMessage(message)) return;
+      pageCaptureEnabled.current = !pageCaptureEnabled.current;
+      if (!pageCaptureEnabled.current) reset();
+      showPageCaptureNotice(pageCaptureEnabled.current);
+      sendResponse({ enabled: pageCaptureEnabled.current });
+    };
+    runtimeMessage.addListener(onMessage);
+    return () => {
+      runtimeMessage.removeListener(onMessage);
+      window.clearTimeout(pageCaptureNoticeTimer.current);
+    };
+  }, []);
+
   const style = useMemo(() => {
     if (view.kind === 'hidden') return undefined;
     return view.kind === 'action' ? actionPosition(view.actionPoint) : panelPosition(view.rect);
   }, [view]);
-  if (view.kind === 'hidden') return null;
+  if (view.kind === 'hidden' && !pageCaptureNotice) return null;
+
+  const modeNotice = pageCaptureNotice && <div className="c2a-mode-notice c2a-enter" role="status">{pageCaptureNotice}</div>;
 
   if (view.kind === 'action') {
     return (
-      <div className={`c2a-toolbar c2a-enter${notice ? ' c2a-toolbar-error' : ''}`} style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
-        <button className="c2a-analyze-trigger" aria-label="使用 AI 解析" title="使用 AI 解析" disabled={pending !== null} onClick={() => void analyze(view.selection, view.rect)}>
-          {pending === 'ai' ? <span className="c2a-spinner" /> : <img src={chrome.runtime.getURL('icon/context2anki-trigger-96.png')} alt="" />}
-        </button>
-        {notice && <span className="c2a-inline-error">{notice}</span>}
-      </div>
+      <>
+        {modeNotice}
+        <div className={`c2a-toolbar c2a-enter${notice ? ' c2a-toolbar-error' : ''}`} style={style} onPointerDownCapture={() => { isUiPointer.current = true; }}>
+          <button className="c2a-analyze-trigger" aria-label="使用 AI 解析" title="使用 AI 解析" disabled={pending !== null} onClick={() => void analyze(view.selection, view.rect)}>
+            {pending === 'ai' ? <span className="c2a-spinner" /> : <img src={chrome.runtime.getURL('icon/context2anki-trigger-96.png')} alt="" />}
+          </button>
+          {notice && <span className="c2a-inline-error">{notice}</span>}
+        </div>
+      </>
     );
   }
+
+  if (view.kind === 'hidden') return modeNotice;
 
   const { selection, result } = view;
   const updatePanel = (patch: Partial<Extract<View, { kind: 'panel' }>>) => {
