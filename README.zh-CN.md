@@ -2,82 +2,84 @@
 
 [English](README.md) | **简体中文**
 
-一个极简的 Chrome 扩展，用于语境化英文查询和有意识的 AI 转 Anki 采集。
+把一次有价值的阅读瞬间，变成一张 Anki 卡片。
 
-## MVP 行为
+Context2Anki 是一个用于上下文英语查词和“有意识地把 AI 结果写入 Anki”的 Chrome 扩展。选中单词，快速查词；选中短语或句子，在上下文中理解；只在你决定值得记忆时调用 AI；编辑结果；保存到自己的 Anki 结构中。
 
-- 选中单个英文单词：自动使用已配置的有道或必应词典，显示简洁的中文释义。
-- 选中多个单词：在光标抬起位置显示一个紧凑的 AI 触发器；只有按下图标后才会调用已配置的 AI 服务。
-- 将精确选中的短语或句子以只读原文的形式保留显示，同时其 AI 释义和学习笔记保持可编辑。
-- 通过 AnkiConnect 把选中内容添加到已配置的 Anki 牌组和笔记类型；默认牌组为 `Context2Anki`。
-- 为单词卡片保存美式发音音频到 Anki 媒体库。
-- 在单词笔记上用 Anki 标签记录所用的词典。
-- 读取已有的 Anki 牌组、笔记类型和字段，再映射 Context2Anki 数据，不会改写已有的卡片模板。
+![Context2Anki 上手流程](docs/assets/quick-start-flow.svg)
 
-## 环境要求
+## 已经有这么多查词插件，为什么还要做这个？
 
-- Chrome 120 或更高版本
-- Node.js 22 和 npm
-- 安装了 AnkiConnect 的 Anki Desktop，用于卡片采集
-- 一个支持的 AI 服务的个人 API Key：DeepSeek、OpenAI、Kimi 或 Gemini
+我做 Context2Anki，起因其实很简单：学英语需要大量的可理解输入，而真正的理解往往离不开上下文。
 
-## 从源码安装
+阅读时，我经常遇到这样的情况：每个单词都认识，词典里的释义也看得懂，但放回原句里，还是不确定作者到底想表达什么。传统词典更擅长解释一个词通常是什么意思，却不一定能告诉我，它在眼前这句话里是什么意思。
+
+所以我想借助 AI，让它结合当前句子和附近的上下文来解释选中的内容。但查懂一次还不够。很多表达当时觉得明白了，过几天还是会忘。于是我又把 Anki 接了进来，让这些在真实阅读中遇到的句子可以直接变成卡片，在后面的复习中逐渐变成自己真正掌握的表达。
+
+这就是为什么已经有很多查词和翻译工具，我还是做了 Context2Anki。它想解决的不只是“这句话是什么意思”，还有“怎样才能在以后真正记住它”。
+
+## 三分钟开始使用
+
+### 普通用户
+
+1. 从[最新 GitHub Release](https://github.com/zhouchangju/context2anki/releases) 下载 ZIP。如果暂时还没有 Release，请按下面的源码方式构建。
+2. 解压 ZIP，打开 `chrome://extensions`，启用**开发者模式**，选择**加载已解压的扩展程序**，选中解压后的 `chrome-mv3` 目录。
+3. 如果要保存卡片，启动 Anki Desktop，并按照 [AnkiConnect 安装说明](https://ankiweb.net/shared/info/2055492159)安装插件，代码为 `2055492159`。
+4. 打开 Context2Anki 选项页。只有需要短语/句子 AI 解析时才需要保存 AI 服务和 API Key；单词查词不依赖 AI。
+5. 点击**读取 Anki**，选择牌组和笔记类型，至少映射“原文”和“含义”，然后点击**创建 / 校验**和**保存设置**。
+6. 打开英文网页，点击 Context2Anki 工具栏图标，直到徽章显示 `ON`，再开始选中文字。
+
+选中单词会自动打开词典卡片。选中短语或句子后，点击 AI 图标，按需编辑结果，再点击 `+` 保存到 Anki。
+
+### 开发者
+
+环境要求：Node.js 22+、npm 和 Chrome 120+。
 
 ```bash
 npm ci
-npm run build
-```
-
-打开 `chrome://extensions`，启用开发者模式，选择**加载已解压的扩展程序**，选中 `.output/chrome-mv3`。打开扩展选项页配置 AI 服务和 AnkiConnect。
-
-## Anki 配置
-
-在 Anki Desktop 运行的情况下：
-
-1. 打开扩展选项页，点击**读取 Anki**。
-2. 选择或输入目标牌组和笔记类型。
-3. 映射必填的原文和释义字段；按需映射可选的音频、上下文、来源和去重字段。
-4. 点击**创建 / 校验所选 Note Type**，然后点击**保存设置**。
-
-已有的笔记类型会被校验但不会被改写。如果所选牌组或笔记类型不存在，显式的创建/校验操作会创建它。字段示例和去重行为见 [Anki 配置指南](docs/i18n/zh-CN/anki-configuration.md)。
-
-## 开发
-
-```bash
-npm install
 npm run dev
 ```
 
-`npm run dev` 是开发工作流：WXT 会打开一个专用的 Chrome 配置文件，扩展已经装好。保存代码会触发扩展页面的热更新，以及对内容/后台脚本的快速重载，因此每次编辑后无需访问 `chrome://extensions`。专用配置文件存放在 `.wxt/chrome-data` 下，其扩展设置会持久化，不会影响你日常的 Chrome 配置文件。
+`npm run dev` 会打开一个独立的 Chrome 配置文件。生成生产构建：
 
-请使用 WXT 打开的 Chrome 窗口来进行这套自动工作流。它有意与你的常规配置文件分开，因此日常 Chrome 中手动加载的 `.output/chrome-mv3` 扩展不会收到这些更新。
+```bash
+npm run verify
+npm run zip
+```
 
-若要在你常规的已登录 Chrome 配置文件中测试，先启动 `npm run dev`，然后在那里把 `.output/chrome-mv3-dev` 作为已解压扩展加载一次。保持 dev 命令运行；后续的源码编辑会由 WXT dev 服务器提供。此工作流不要加载 `.output/chrome-mv3`：那是静态的生产构建，只在手动重载 Chrome 时才变化。
+生成的 ZIP 可以上传到 GitHub Release，也可以解压后作为未打包扩展加载。窄范围改动和测试要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-如需生产风格的产物，运行 `npm run build` 后再运行 `npm run zip`。加载 `.output/chrome-mv3` 获取构建好的已解压扩展，或使用生成的 ZIP 进行分发。
+## 功能概览
 
-已确认的 MVP 范围记录在 [MVP 决策记录](docs/i18n/zh-CN/mvp-decision-record.md) 中，实现细节见 [架构文档](docs/i18n/zh-CN/architecture.md)。这两份文档覆盖早期 v1.1 PRD 和技术设计草稿中相冲突的假设。
+- 选中一个英文单词：查询配置的有道或必应词典，显示简洁中文释义、美式音标和可播放的美音。
+- 选中多个单词：在拖选结束位置显示紧凑的 AI 触发器；只有点击后才会请求 AI。
+- 将精确选中的短语或句子以只读原文保留，同时允许编辑 AI 释义和学习提示。
+- 通过本机 AnkiConnect 将编辑后的结果写入目标牌组和笔记类型。
+- 将单词的美音保存到 Anki 媒体。
+- 在单词笔记上记录所用词典标签。
+- 读取已有牌组、笔记类型和字段，不改写已有卡片模板。
 
 ## 文档
 
-- [架构](docs/i18n/zh-CN/architecture.md)：运行时归属、卡片模型和安全边界。
-- [AI 服务配置](docs/i18n/zh-CN/ai-provider-configuration.md)：DeepSeek、OpenAI、Kimi 和 Gemini 的设置、权限和排错。
-- [Anki 配置](docs/i18n/zh-CN/anki-configuration.md)：牌组、笔记类型、字段映射、创建和去重行为。
-- [浮动 UI 与视觉资源](docs/i18n/zh-CN/floating-ui.md)：选区行为、关闭规则、反馈状态和图标资源流程。
-- [手动测试清单](docs/i18n/zh-CN/manual-testing.md)：浏览器、AI、音频和 Anki 的验收检查。
-- [MVP 决策记录](docs/i18n/zh-CN/mvp-decision-record.md)：覆盖早期 v1.1 草稿的产品决策。
-- [第三方服务边界](docs/i18n/zh-CN/third-party-services.md)：运行时请求、存储和服务方职责。
+- [使用指南](docs/i18n/zh-CN/user-guide.md)：产品定位、上手流程、数据边界和常见问题。
+- [AI 服务配置](docs/i18n/zh-CN/ai-provider-configuration.md)：支持的服务、模型、权限和排错。
+- [Anki 配置](docs/i18n/zh-CN/anki-configuration.md)：牌组、笔记类型、字段映射、创建和去重。
+- [浮动 UI 与视觉资源](docs/i18n/zh-CN/floating-ui.md)：选区行为、关闭规则和反馈状态。
+- [隐私说明](docs/i18n/zh-CN/privacy.md)：数据流、本地存储和用户控制。
+- [版本记录](CHANGELOG.md)：各版本面向用户的主要变更。
+- [Chrome Web Store 发布说明](docs/i18n/zh-CN/chrome-web-store.md)：发布流程和权限审核清单。
+- [第三方服务边界](docs/i18n/zh-CN/third-party-services.md)：运行时请求和服务方职责。
+- [手动测试清单](docs/i18n/zh-CN/manual-testing.md)：浏览器、AI、音频和 Anki 验收检查。
+- [贡献](docs/i18n/zh-CN/contributing.md)、[支持](docs/i18n/zh-CN/support.md)、[安全](docs/i18n/zh-CN/security.md)和[行为准则](docs/i18n/zh-CN/code-of-conduct.md)。
 
-`docs/2026.07.29-*` 下带日期标记的 PRD、技术设计和参考分析保留了最初的规划和研究背景，它们不是当前行为的权威来源。
+`docs/2026.07.29-*` 下带日期的规划文档保留项目历史；当前行为以 [架构文档](docs/i18n/zh-CN/architecture.md)和 [MVP 决策记录](docs/i18n/zh-CN/mvp-decision-record.md)为准。
 
-## 隐私
+## 隐私与权限
 
-本扩展只读取当前选区及其邻近句子。它绝不向已配置的 AI 服务发送整页内容、Cookie、浏览历史或 Anki 集合内容。API Key 本地存储在扩展存储中，从不同步。完整的数据流披露见 [PRIVACY.md](docs/i18n/zh-CN/privacy.md)。
+Context2Anki 没有遥测、分析、广告、账号系统或远程项目服务器。它只读取当前选区和附近句子，不会把整页内容、Cookie、浏览历史或 Anki 集合发送给 AI 服务。API Key 保存在 `chrome.storage.local`，不会同步。
 
-## 贡献与支持
-
-参见 [CONTRIBUTING.md](docs/i18n/zh-CN/contributing.md)、[SUPPORT.md](docs/i18n/zh-CN/support.md)、[SECURITY.md](docs/i18n/zh-CN/security.md) 和 [CODE_OF_CONDUCT.md](docs/i18n/zh-CN/code-of-conduct.md)。CI 在每次推送和拉取请求时运行 `npm ci` 和 `npm run verify`。由于 CI 没有私有凭据或桌面 Anki 实例，真实的 AI 服务、词典、音频和 AnkiConnect 行为仍是手动清单的一部分。
+词典和音频请求会在运行时访问第三方端点。正式分发前请阅读[隐私说明](PRIVACY.md)和[第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ## 许可证
 
-源代码和文档在 [MIT License](LICENSE) 下提供。品牌资产不在其中；见 [THIRD_PARTY_NOTICES.md](docs/i18n/zh-CN/third-party-notices.md)。
+源代码和文档采用 [MIT License](LICENSE)。品牌素材另行保留，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

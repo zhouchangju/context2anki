@@ -4,6 +4,8 @@
 
 Context2Anki has no telemetry, analytics, advertising, account system, or remote project server.
 
+This policy is also the public privacy policy for the Chrome Web Store listing. The extension's single purpose is contextual English lookup and user-directed Anki capture. User-provided webpage text is used only to provide the lookup, explanation, and card-saving actions the user requests.
+
 ## Data processed
 
 - Selecting one word sends that word only to the configured Youdao or Bing dictionary. Context2Anki does not query both providers for one selection. Playing or saving its pronunciation requests the corresponding audio from that same provider.
@@ -20,5 +22,7 @@ The WXT development profile under `.wxt/chrome-data` may contain normal browser 
 ## User control
 
 AI analysis happens only after an explicit click. Users should not select confidential material for AI analysis. Removing the extension deletes its locally stored configuration; Anki cards already written to the user's collection remain under the user's control.
+
+Context2Anki does not sell user data, use it for advertising, or use it for unrelated profiling. Third-party providers receive only the request data described above and process it under their own terms. Users can avoid AI processing by using single-word dictionary lookup only, and can remove locally stored settings by removing the extension or using the API key removal control.
 
 Third-party services process requests under their own terms and privacy policies. See [Third-party services](docs/third-party-services.md).

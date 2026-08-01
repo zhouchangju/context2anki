@@ -1,0 +1,89 @@
+# Context2Anki User Guide
+
+Context2Anki is not another always-on dictionary popup. It is a small reading-to-memory workflow:
+
+1. Select one English word for a quick dictionary lookup.
+2. Select a phrase or sentence when the surrounding context matters.
+3. Ask AI only when you choose to, edit the result, and save it to your own Anki note.
+
+![Context2Anki quick start](assets/quick-start-flow.svg)
+
+## Why this exists when there are already many lookup extensions
+
+Most lookup extensions optimize for the first half of the task: show a definition quickly. Context2Anki is designed for the second half, where a learner decides whether a phrase is worth remembering and turns that moment into a useful, reviewable note.
+
+Its distinguishing choices are:
+
+- **Context before explanation**: the selected phrase and nearby sentence stay visible, so an AI explanation has a reading context instead of an isolated translation.
+- **AI on demand**: single-word lookups do not spend an AI request; phrase and sentence analysis happens only after an explicit click.
+- **Human-in-the-loop cards**: meaning and learning notes remain editable before saving.
+- **Your Anki structure**: existing decks, Note Types, fields, and templates are read and mapped; existing templates are not rewritten.
+- **Small, local-first boundary**: the extension sends the selected text and nearby context, not the whole page, and keeps the API key in local extension storage.
+
+The product is intentionally not a full-page translator, scraper, AnkiWeb synchronizer, or automatic card generator. Its job is to make one good card from one meaningful reading moment.
+
+## Three-minute setup
+
+### 1. Install the extension
+
+For a normal installation, download the ZIP from the latest GitHub Release, unzip it, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the unpacked `chrome-mv3` directory.
+
+For development, follow the source setup in the main [README](../README.md).
+
+### 2. Prepare Anki (optional for lookup, required for saving)
+
+Start Anki Desktop and install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) using add-on code `2055492159`. Keep Anki running while configuring the extension.
+
+### 3. Configure the extension
+
+Open the options page. The first-install page explains the same flow:
+
+- Save an AI provider and model only if you want phrase/sentence analysis.
+- Click **Read Anki**, select a target deck and Note Type, then map the required original-text and meaning fields.
+- Click **Create / validate selected Note Type**, then **Save settings**.
+
+The default Context2Anki deck and Note Type can be created explicitly. Existing Note Types are validated but not rewritten.
+
+### 4. Use it on a page
+
+Open an English webpage and click the Context2Anki toolbar icon. The badge must show `ON` for the current page.
+
+- Select one English word: the dictionary card opens automatically.
+- Select a phrase or sentence: click the Context2Anki AI trigger to analyze it.
+- Edit the meaning or learning notes if needed.
+- Click `+` to save the card to Anki.
+
+The page toggle resets after navigation or refresh. This keeps capture explicit and prevents accidental lookups on every page.
+
+## What is sent where
+
+| Action | Data sent | Destination |
+| --- | --- | --- |
+| Single-word lookup | Selected word | The selected Youdao or Bing dictionary endpoint |
+| Phrase/sentence AI | Selected text and nearby sentence | The configured AI provider, after the explicit AI click |
+| Read Anki | Deck, Note Type, and field names | Local AnkiConnect only |
+| Save card | Edited card, context, title, and URL | Local AnkiConnect only |
+
+The extension does not send the full page, cookies, browsing history, or Anki collection to the AI provider. See [Privacy](../PRIVACY.md) and [Third-party service boundaries](third-party-services.md).
+
+## Common questions
+
+### Nothing happens when I select text
+
+Click the toolbar icon on that page and confirm the `ON` badge. The toggle is per page and resets after navigation.
+
+### Do I need an AI API key for word lookup?
+
+No. Dictionary lookup works without AI. An API key is needed for phrase/sentence analysis.
+
+### Why does Anki not appear in the options page?
+
+Start Anki Desktop, check that AnkiConnect is installed, then click **Read Anki** again. The default address is `http://127.0.0.1:8765`.
+
+### Will this modify my existing Note Type?
+
+No. Existing fields and card templates are read and validated. Only an explicit setup action creates a new deck or Note Type.
+
+### Can I use a cloud AnkiConnect server?
+
+No. The extension intentionally accepts only loopback `127.0.0.1` or `localhost` addresses.

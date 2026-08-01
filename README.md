@@ -1,83 +1,85 @@
 # Context2Anki
 
-**English** | [简体中文](README.zh-CN.md)
+**[English](README.md)** | [简体中文](README.zh-CN.md)
 
-A minimal Chrome extension for contextual English lookup and deliberate AI-to-Anki capture.
+Turn one meaningful reading moment into an Anki card.
 
-## MVP behavior
+Context2Anki is a Chrome extension for contextual English lookup and deliberate AI-to-Anki capture. Select a word for a fast dictionary lookup; select a phrase or sentence when context matters; ask AI only when you choose to; edit the result; save it to your own Anki structure.
 
-- Select one English word: automatically use the configured Youdao or Bing dictionary and show concise Chinese meanings.
-- Select more than one word: show a compact AI trigger at the pointer-up position; the configured AI provider is called only after the icon is pressed.
-- Keep the exact selected phrase or sentence visible as read-only original text while its AI meaning and learning notes remain editable.
-- Add selected material to the configured Anki deck and Note Type through AnkiConnect; the default deck is `Context2Anki`.
-- Store American pronunciation audio for single-word cards in Anki media.
-- Record the selected dictionary on word notes with an Anki tag.
-- Read existing Anki decks, Note Types, and fields, then map Context2Anki data without rewriting existing card templates.
+![Context2Anki quick start](docs/assets/quick-start-flow.svg)
 
-## Requirements
+## Why another lookup extension?
 
-- Chrome 120 or later
-- Node.js 22 and npm
-- Anki Desktop with AnkiConnect for card capture
-- A personal API key for one supported AI provider: DeepSeek, OpenAI, Kimi, or Gemini
+I built Context2Anki for a simple reason: learning English takes a lot of comprehensible input, and real comprehension often depends on context.
 
-## Install from source
+While reading, I often recognize every word and understand the dictionary definitions, yet still cannot tell exactly what the writer means. A traditional dictionary is good at telling me what a word usually means. It is not always as good at telling me what that word or expression means in the sentence in front of me.
+
+That is where AI helps: it can explain a selection together with the current sentence and its nearby context. But understanding something once is not enough. I would look up an expression, feel that I understood it, and then forget it a few days later. So I connected the extension to Anki. Sentences found in real reading can become cards and, through later review, gradually become expressions I actually know.
+
+That is why I made Context2Anki even though plenty of lookup and translation tools already exist. It is meant to answer not only “What does this mean here?” but also “How can I make sure I still remember it later?”
+
+## 3-minute quick start
+
+### For users
+
+1. Download the ZIP from the [latest GitHub Release](https://github.com/zhouchangju/context2anki/releases). If there is no release yet, use the source build below.
+2. Unzip it, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the unpacked `chrome-mv3` directory.
+3. Start Anki Desktop and install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) with add-on code `2055492159` if you want to save cards.
+4. Open Context2Anki options. Save an AI provider only if you want phrase/sentence analysis; dictionary lookup works without an AI key.
+5. Click **Read Anki**, select a deck and Note Type, map at least the original-text and meaning fields, then click **Create / validate** and **Save settings**.
+6. Open an English webpage, click the Context2Anki toolbar icon until the badge shows `ON`, and select text.
+
+Single words open the dictionary card automatically. Phrases and sentences show an AI trigger; click it, edit the result if needed, and click `+` to save to Anki.
+
+### For developers
+
+Requirements: Node.js 22+, npm, and Chrome 120+.
 
 ```bash
 npm ci
-npm run build
-```
-
-Open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `.output/chrome-mv3`. Open the extension options to configure an AI provider and AnkiConnect.
-
-## Anki configuration
-
-With Anki Desktop running:
-
-1. Open the extension options and click **读取 Anki**.
-2. Select or enter a target deck and Note Type.
-3. Map the required original-text and meaning fields; map optional audio, context, source, and deduplication fields as needed.
-4. Click **创建 / 校验所选 Note Type**, then **保存设置**.
-
-Existing Note Types are validated but never rewritten. If the selected deck or Note Type does not exist, the explicit setup action creates it. See the [Anki configuration guide](docs/anki-configuration.md) for field examples and duplicate behavior.
-
-## Development
-
-```bash
-npm install
 npm run dev
 ```
 
-`npm run dev` is the development workflow: WXT opens a dedicated Chrome profile with the extension already installed. Saving code triggers hot updates for extension pages and quick reloads for content/background scripts, so there is no need to visit `chrome://extensions` after each edit. The dedicated profile is stored under `.wxt/chrome-data`, so its extension settings persist without changing your everyday Chrome profile.
+`npm run dev` opens a dedicated Chrome profile. For a production artifact:
 
-Use the Chrome window opened by WXT for this automatic workflow. It is intentionally separate from your normal profile, so a manually loaded `.output/chrome-mv3` extension in everyday Chrome will not receive these updates.
+```bash
+npm run verify
+npm run zip
+```
 
-To keep testing in your normal logged-in Chrome profile, start `npm run dev` and load `.output/chrome-mv3-dev` there once as an unpacked extension. Keep the dev command running; subsequent source edits are then served by the WXT dev server. Do not load `.output/chrome-mv3` for this workflow: that is a static production build and only changes when Chrome is manually reloaded.
+The generated ZIP is suitable for a GitHub Release or for loading as an unpacked extension after extraction. See [CONTRIBUTING.md](CONTRIBUTING.md) for focused changes and testing expectations.
 
-For a production-style artifact, run `npm run build` followed by `npm run zip`. Load `.output/chrome-mv3` for the built unpacked extension, or use the generated ZIP for transfer.
+## What the extension does
 
-The confirmed MVP scope is recorded in [docs/mvp-decision-record.md](docs/mvp-decision-record.md), with implementation details in [docs/architecture.md](docs/architecture.md). These two documents override conflicting assumptions in the dated v1.1 PRD and technical-design drafts.
+- Select one English word: query the configured Youdao or Bing dictionary and show concise Chinese meanings, American IPA, and playable US audio.
+- Select multiple words: show a compact AI trigger at the pointer-up position; no AI request happens until the trigger is clicked.
+- Keep the exact selected phrase or sentence visible as read-only original text while meaning and learning notes remain editable.
+- Add the edited result to the configured Anki deck and Note Type through local AnkiConnect.
+- Store American pronunciation audio for single-word cards in Anki media.
+- Record the selected dictionary on word notes with an Anki tag.
+- Read existing Anki decks, Note Types, and fields without rewriting existing card templates.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): runtime ownership, card model, and security boundaries.
-- [AI provider configuration](docs/ai-provider-configuration.md): DeepSeek, OpenAI, Kimi, and Gemini setup, permissions, and troubleshooting.
+- [User guide](docs/user-guide.md): positioning, setup, workflow, data boundaries, and FAQ.
+- [AI provider configuration](docs/ai-provider-configuration.md): supported providers, model IDs, permissions, and troubleshooting.
 - [Anki configuration](docs/anki-configuration.md): deck, Note Type, field mapping, creation, and duplicate behavior.
 - [Floating UI and visual assets](docs/floating-ui.md): selection behavior, close rules, feedback states, and icon asset pipeline.
+- [Privacy](PRIVACY.md): data flow, local storage, and user control.
+- [Third-party service boundaries](docs/third-party-services.md): runtime requests and provider responsibilities.
+- [Changelog](CHANGELOG.md): curated user-visible changes for each version.
+- [Chrome Web Store publishing notes](docs/chrome-web-store.md): release checklist and permission review items.
 - [Manual testing checklist](docs/manual-testing.md): browser, AI, audio, and Anki acceptance checks.
-- [MVP decision record](docs/mvp-decision-record.md): the product decisions that override the earlier v1.1 drafts.
-- [Third-party service boundaries](docs/third-party-services.md): runtime requests, storage, and provider responsibilities.
+- [Contributing](CONTRIBUTING.md), [support](SUPPORT.md), [security](SECURITY.md), and [code of conduct](CODE_OF_CONDUCT.md).
 
-The dated PRD, technical design, and reference analysis under `docs/2026.07.29-*` preserve the original planning and research context. They are not the source of truth for current behavior.
+The dated planning documents under `docs/2026.07.29-*` preserve project history. [docs/architecture.md](docs/architecture.md) and [docs/mvp-decision-record.md](docs/mvp-decision-record.md) describe current behavior.
 
-## Privacy
+## Privacy and permissions
 
-The extension reads only an active selection and its nearby sentence. It never sends a whole page, cookies, browsing history, or Anki collection content to the configured AI provider. The API key is stored locally in extension storage and is never synced. See [PRIVACY.md](PRIVACY.md) for the complete data-flow disclosure.
+Context2Anki has no telemetry, analytics, advertising, account system, or remote project server. It reads the active selection and nearby sentence only. It does not send a whole page, cookies, browsing history, or Anki collection content to the configured AI provider. API keys are stored in `chrome.storage.local` and are never synced.
 
-## Contributing and support
-
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SUPPORT.md](SUPPORT.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). CI runs `npm ci` and `npm run verify` for every push and pull request. Live AI provider, dictionary, audio, and AnkiConnect behavior remains part of the manual checklist because CI has no private credentials or desktop Anki instance.
+Dictionary and audio requests use third-party endpoints at runtime. See [PRIVACY.md](PRIVACY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before distributing a build.
 
 ## License
 
-Source code and documentation are available under the [MIT License](LICENSE). Branding assets are excluded; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Source code and documentation are available under the [MIT License](LICENSE). Branding assets are separately reserved; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
