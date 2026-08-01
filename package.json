@@ -5,15 +5,27 @@
   "license": "MIT",
   "type": "module",
   "description": "A minimal Chrome extension for contextual English lookup and Anki capture.",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhouchangju/context2anki.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zhouchangju/context2anki/issues"
+  },
+  "homepage": "https://github.com/zhouchangju/context2anki#readme",
   "scripts": {
     "dev": "wxt -b chrome",
     "dev:chrome": "wxt -b chrome",
     "build": "wxt build",
     "zip": "wxt zip",
+    "version:check": "node scripts/check-version.mjs",
     "typecheck": "wxt prepare && tsc --noEmit",
     "lint": "eslint src tests",
     "test": "vitest run",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build"
+    "verify": "npm run version:check && npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
     "@wxt-dev/module-react": "^1.2.2",
