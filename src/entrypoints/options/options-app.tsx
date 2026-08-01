@@ -383,6 +383,27 @@ export function OptionsApp() {
         <div className="hero-mark" aria-hidden="true">C<span>2</span>A</div>
       </header>
 
+      <details className="setup-guide" open={!settings.apiKeyConfigured}>
+        <summary>
+          <span>3 分钟开始使用</span>
+          <small>单词查词不需要 API Key；短语和句子的 AI 解析需要。AI 只会在你点击后发送选中文本和附近句子。</small>
+        </summary>
+        <div className="setup-steps">
+          <div className="setup-step">
+            <strong><span>1</span>准备 Anki</strong>
+            <p>启动 Anki Desktop，并安装 <a href="https://ankiweb.net/shared/info/2055492159" target="_blank" rel="noreferrer">AnkiConnect</a>（插件代码：2055492159）。</p>
+          </div>
+          <div className="setup-step">
+            <strong><span>2</span>连接并保存</strong>
+            <p>先保存 AI 设置，再读取 Anki，选择牌组和 Note Type，最后点击底部的“保存设置”。</p>
+          </div>
+          <div className="setup-step">
+            <strong><span>3</span>在网页中启用</strong>
+            <p>打开英文网页，点击工具栏图标直到徽章显示 <code>ON</code>，再选中单词或短语。</p>
+          </div>
+        </div>
+      </details>
+
       <section className="settings-card">
         <div className="section-heading">
           <span>01</span>

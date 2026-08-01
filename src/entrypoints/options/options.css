@@ -113,6 +113,84 @@ h1 {
   vertical-align: super;
 }
 
+.setup-guide {
+  margin: 8px 0 22px;
+  border: 1px solid rgb(216 139 47 / 35%);
+  border-radius: 10px;
+  background: rgb(255 248 234 / 82%);
+}
+
+.setup-guide summary {
+  align-items: center;
+  color: #6f4818;
+  padding: 15px 18px;
+}
+
+.setup-guide summary > span {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.setup-guide summary small {
+  flex: 1;
+  color: #8c724f;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.setup-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border-top: 1px solid rgb(216 139 47 / 24%);
+  background: rgb(216 139 47 / 20%);
+}
+
+.setup-step {
+  min-height: 118px;
+  background: rgb(255 252 244 / 90%);
+  padding: 16px 18px;
+}
+
+.setup-step strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6f4818;
+  font-size: 13px;
+}
+
+.setup-step strong span {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 50%;
+  background: #d88b2f;
+  color: #fff;
+  font-size: 11px;
+}
+
+.setup-step p {
+  margin: 10px 0 0 29px;
+  color: #756b5c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.setup-step a {
+  color: var(--green);
+  font-weight: 750;
+}
+
+.setup-step code {
+  border-radius: 3px;
+  background: rgb(111 72 24 / 9%);
+  padding: 1px 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
 .settings-card {
   position: relative;
   margin-top: 18px;
@@ -580,8 +658,14 @@ summary span {
   }
 
   .form-grid,
-  .connection-row {
+  .connection-row,
+  .setup-steps {
     grid-template-columns: 1fr;
+  }
+
+  .setup-guide summary {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   button.compact {

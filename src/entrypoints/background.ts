@@ -161,7 +161,7 @@ function clearPageCaptureIndicator(tabId: number): void {
 export default defineBackground(() => {
   void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 
-  chrome.runtime.onInstalled.addListener(() => {
+  chrome.runtime.onInstalled.addListener(details => {
     void chrome.contextMenus.removeAll().then(() => {
       chrome.contextMenus.create({
         id: togglePageCaptureMenuId,
@@ -170,6 +170,7 @@ export default defineBackground(() => {
         documentUrlPatterns: ['http://*/*', 'https://*/*']
       });
     });
+    if (details.reason === 'install') void chrome.runtime.openOptionsPage();
   });
 
   const onPageCaptureToggle = (tab?: chrome.tabs.Tab) => {
