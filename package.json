@@ -43,7 +43,7 @@
     "eslint": "^10.8.0",
     "globals": "^17.8.0",
     "jsdom": "^28.1.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.65.0",
     "vitest": "^4.1.10",
     "web-ext": "^10.5.0"
