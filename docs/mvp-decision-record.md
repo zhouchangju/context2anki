@@ -1,5 +1,7 @@
 # Context2Anki MVP decision record
 
+[简体中文](i18n/zh-CN/mvp-decision-record.md) | **English**
+
 This record supersedes any conflicting scope in the earlier v1.1 PRD and technical-design drafts.
 
 ## Product behavior
@@ -17,7 +19,7 @@ This record supersedes any conflicting scope in the earlier v1.1 PRD and technic
 ## Card and Anki behavior
 
 - All captures use one configured target deck and Note Type; `Context2Anki` remains the default Note Type that the extension can create.
-- The default deck is `10-Active::English::Language-Repair`.
+- The default deck is `Context2Anki`.
 - The options page reads local deck names, Note Type names, and fields from AnkiConnect. It stores only the selected target and field mapping.
 - Original text and meaning are required mappings. Pronunciation, audio, notes, context, source metadata, capture time, and `UniqueKey` are optional.
 - Existing Note Types are validated without changing their fields or card templates. An explicit setup action may create a missing deck or Note Type from the current mapping.

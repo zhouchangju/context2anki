@@ -1,5 +1,7 @@
 # Security Policy
 
+[简体中文](docs/i18n/zh-CN/security.md) | **English**
+
 ## Supported versions
 
 Context2Anki is a small personal project. Security fixes target the latest revision on `main`; older builds are not supported.

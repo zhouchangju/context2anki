@@ -1,5 +1,7 @@
 # Third-party Notices
 
+[简体中文](docs/i18n/zh-CN/third-party-notices.md) | **English**
+
 ## Source dependencies
 
 Runtime dependencies are declared in `package.json`; their license metadata is retained in `package-lock.json`. Context2Anki's direct runtime dependencies currently declare the MIT license. Development tooling also includes Apache-2.0 and MPL-2.0 components.
@@ -11,6 +13,8 @@ ODH and Saladict informed product and browser-edge-case research. Context2Anki i
 Context2Anki does not bundle dictionary definitions or pronunciation audio. It requests them at runtime and uses them only for the user's lookup or personal Anki card. DeepSeek requests use the user's own API key.
 
 Use of DeepSeek, Bing Dictionary, Youdao, Anki, and AnkiConnect remains subject to their respective terms. This repository does not grant rights to third-party responses, audio, names, or trademarks. Maintainers should verify provider terms before distributing a store build.
+
+The Youdao and Bing dictionary and audio endpoints are unofficial public web endpoints, not a public API agreement. They are intended for single, user-initiated lookups; this extension does not batch, cache, aggregate, or redistribute their responses. Commercial use, redistribution, or large-scale automated querying requires the user or distributor to obtain authorization from the provider first. See [Third-party service boundaries](docs/third-party-services.md).
 
 ## Branding
 

@@ -1,5 +1,7 @@
 # Floating UI and Visual Assets
 
+[简体中文](i18n/zh-CN/floating-ui.md) | **English**
+
 ## Interaction contract
 
 - **Page capture mode:** off by default. Use the browser toolbar icon or `Context2Anki：开启/关闭本页划词` from the page context menu to toggle the current document. The toolbar shows `ON` while enabled; no permanent in-page launcher is rendered.

@@ -1,5 +1,7 @@
 # Support
 
+[简体中文](docs/i18n/zh-CN/support.md) | **English**
+
 Context2Anki is maintained on a best-effort basis as a focused personal utility.
 
 Supported scope:

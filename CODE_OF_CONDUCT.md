@@ -1,5 +1,7 @@
 # Code of Conduct
 
+[简体中文](docs/i18n/zh-CN/code-of-conduct.md) | **English**
+
 Contributors must keep discussions respectful, specific, and focused on the project.
 
 Acceptable participation includes constructive technical disagreement, reproducible evidence, clear boundaries, and patience with learners. Harassment, personal attacks, discriminatory language, doxxing, credential sharing, and publication of private webpage or Anki content are not acceptable.

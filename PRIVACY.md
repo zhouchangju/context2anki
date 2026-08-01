@@ -1,5 +1,7 @@
 # Privacy
 
+[简体中文](docs/i18n/zh-CN/privacy.md) | **English**
+
 Context2Anki has no telemetry, analytics, advertising, account system, or remote project server.
 
 ## Data processed

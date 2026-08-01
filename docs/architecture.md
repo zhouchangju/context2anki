@@ -1,5 +1,7 @@
 # Architecture
 
+[简体中文](i18n/zh-CN/architecture.md) | **English**
+
 Context2Anki is a Manifest V3 Chrome extension built with WXT, React, TypeScript, and Zod.
 
 ## Runtime flow

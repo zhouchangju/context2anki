@@ -1,5 +1,7 @@
 # Third-party Service Boundaries
 
+[简体中文](i18n/zh-CN/third-party-services.md) | **English**
+
 Context2Anki talks directly from the extension background worker to external services. It has no relay server.
 
 | Service | Endpoint boundary | Trigger | Data sent | Stored by Context2Anki |
@@ -21,4 +23,12 @@ Deck names, Note Type names, and field names read from AnkiConnect remain on the
 
 Provider setup, permission behavior, and troubleshooting are documented in [AI provider configuration](ai-provider-configuration.md).
 
-Before a Chrome Web Store or packaged public release, maintainers must verify the current provider terms. This document records the technical boundary; it is not a statement that an undocumented endpoint grants redistribution rights.
+## Unofficial dictionary and audio endpoints
+
+The Youdao dictionary response, the Bing dictionary page, and the Youdao or Bing pronunciation audio paths used by Context2Anki are unofficial public web endpoints. They are not offered under a public API agreement, and Context2Anki does not bundle dictionary definitions or audio in this repository.
+
+- These endpoints are intended for single, user-initiated lookups while reading. Context2Anki does not batch, cache, aggregate, or redistribute their responses.
+- The audio saved to Anki media is the copy the user explicitly captured for a personal card. The repository grants no rights to third-party responses, audio, names, or trademarks.
+- Commercial use, redistribution, or large-scale automated querying of these endpoints requires the user or distributor to obtain authorization from the provider first. Provider terms may restrict or prohibit such use regardless of this extension.
+
+Before a Chrome Web Store or packaged public release, maintainers must verify the current provider terms. This document records the technical boundary; it is not a statement that an unofficial endpoint grants redistribution rights.

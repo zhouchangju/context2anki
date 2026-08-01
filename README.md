@@ -1,5 +1,7 @@
 # Context2Anki
 
+**English** | [简体中文](README.zh-CN.md)
+
 A minimal Chrome extension for contextual English lookup and deliberate AI-to-Anki capture.
 
 ## MVP behavior
@@ -7,7 +9,7 @@ A minimal Chrome extension for contextual English lookup and deliberate AI-to-An
 - Select one English word: automatically use the configured Youdao or Bing dictionary and show concise Chinese meanings.
 - Select more than one word: show a compact AI trigger at the pointer-up position; the configured AI provider is called only after the icon is pressed.
 - Keep the exact selected phrase or sentence visible as read-only original text while its AI meaning and learning notes remain editable.
-- Add selected material to the configured Anki deck and Note Type through AnkiConnect; the default deck is `10-Active::English::Language-Repair`.
+- Add selected material to the configured Anki deck and Note Type through AnkiConnect; the default deck is `Context2Anki`.
 - Store American pronunciation audio for single-word cards in Anki media.
 - Record the selected dictionary on word notes with an Anki tag.
 - Read existing Anki decks, Note Types, and fields, then map Context2Anki data without rewriting existing card templates.

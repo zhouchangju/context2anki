@@ -1,5 +1,7 @@
 # AI provider configuration
 
+[简体中文](i18n/zh-CN/ai-provider-configuration.md) | **English**
+
 Context2Anki uses one AI provider, one API key, and one model ID at a time. Phrase and sentence analysis is sent only after the user presses the AI trigger.
 
 ## Supported providers

@@ -10,7 +10,7 @@ export const defaultSettings: Settings = {
   modelId: 'deepseek-v4-flash',
   wordDictionaryId: 'youdao',
   ankiUrl: 'http://127.0.0.1:8765',
-  deckName: '10-Active::English::Language-Repair',
+  deckName: 'Context2Anki',
   modelName: 'Context2Anki',
   ankiFieldMap: {
     text: 'Text',

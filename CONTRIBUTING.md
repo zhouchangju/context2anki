@@ -1,5 +1,7 @@
 # Contributing
 
+[简体中文](docs/i18n/zh-CN/contributing.md) | **English**
+
 Context2Anki welcomes focused fixes that preserve its minimal reading-to-Anki workflow.
 
 ## Local setup

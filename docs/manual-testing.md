@@ -1,5 +1,7 @@
 # Manual Testing Checklist
 
+[简体中文](i18n/zh-CN/manual-testing.md) | **English**
+
 Run `npm run verify` before this checklist. Use `npm run dev` for fast iteration, or load `.output/chrome-mv3` after a production build.
 Field semantics and expected creation behavior are documented in [Anki configuration](anki-configuration.md).
 Provider setup and permission behavior are documented in [AI provider configuration](ai-provider-configuration.md).
