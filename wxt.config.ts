@@ -40,7 +40,7 @@ export default defineConfig({
     web_accessible_resources: [
       {
         resources: ['icon/context2anki-trigger-96.png'],
-        matches: ['http://*/*', 'https://*/*']
+        matches: ['http://*/*', 'https://*/*', 'file:///*']
       }
     ],
     options_ui: {

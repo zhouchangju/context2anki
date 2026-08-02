@@ -4,7 +4,7 @@ import { createShadowRootUi, defineContentScript } from '#imports';
 import { ContentApp } from './content/content-app';
 
 export default defineContentScript({
-  matches: ['http://*/*', 'https://*/*'],
+  matches: ['http://*/*', 'https://*/*', 'file:///*'],
   cssInjectionMode: 'ui',
   async main(ctx) {
     const ui = await createShadowRootUi(ctx, {
