@@ -488,8 +488,9 @@ export function OptionsApp() {
             >
               <option value="youdao">有道词典</option>
               <option value="bing">必应词典</option>
+              <option value="wiktionary">Wiktionary（开放英文释义）</option>
             </select>
-            <small>保存后，新选择的单词会使用该词典；当前已打开的结果不会自动切换。</small>
+            <small>保存后，新选择的单词会使用该词典；Wiktionary 提供英文释义，发音使用浏览器系统语音。</small>
           </label>
         </div>
       </section>

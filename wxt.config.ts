@@ -20,6 +20,7 @@ export default defineConfig({
     host_permissions: [
       'https://dict.youdao.com/*',
       'https://cn.bing.com/*',
+      'https://en.wiktionary.org/*',
       'https://api.deepseek.com/*',
       'http://127.0.0.1/*',
       'http://localhost/*'

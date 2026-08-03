@@ -16,7 +16,7 @@ export const selectionSnapshotSchema = z.object({
 
 export const cardDraftSchema = z.object({
   source: z.enum(['dictionary', 'ai']),
-  dictionaryId: z.enum(['youdao', 'bing']).optional(),
+  dictionaryId: z.enum(['youdao', 'bing', 'wiktionary']).optional(),
   text: z.string().min(1).max(1500),
   pronunciation: z.string().max(500).optional(),
   audioUrl: z.string().max(5000).optional(),

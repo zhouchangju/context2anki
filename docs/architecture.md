@@ -34,7 +34,7 @@ If Chrome reloads the extension while a page is open, the content script detects
 
 ## Dictionary selection
 
-The saved `wordDictionaryId` selects exactly one provider for future word lookups. The background worker routes through `services/dictionary.ts`; the floating UI and Anki writer consume the same `LookupResult` shape regardless of provider. This preserves the single-result product boundary instead of turning the card into a multi-dictionary aggregator.
+The saved `wordDictionaryId` selects exactly one provider for future word lookups. The background worker routes through `services/dictionary.ts`; the floating UI and Anki writer consume the same `LookupResult` shape regardless of provider. The experimental Wiktionary provider returns English definitions and uses browser system speech when no provider audio exists. This preserves the single-result product boundary instead of turning the card into a multi-dictionary aggregator.
 
 ## AI provider selection
 
@@ -56,7 +56,7 @@ The options page reads `deckNames`, `modelNames`, and `modelFieldNames` from the
 
 `setupAnki` does not modify an existing Note Type or its card templates. It only validates that the mapped fields exist. If the selected deck or Note Type does not exist, the explicit setup action creates it from the selected mapping.
 
-Duplicate detection uses normalized selected text plus context when `UniqueKey` is mapped. Without that mapping, capture still works but extension-level exact duplicate detection is unavailable. Word notes receive a `dictionary-youdao` or `dictionary-bing` tag. Anki card templates are owned by the selected Note Type; Context2Anki does not select an individual card template when adding a note. See [Anki configuration](anki-configuration.md) for the user-facing mapping contract.
+Duplicate detection uses normalized selected text plus context when `UniqueKey` is mapped. Without that mapping, capture still works but extension-level exact duplicate detection is unavailable. Word notes receive a `dictionary-youdao`, `dictionary-bing`, or `dictionary-wiktionary` tag. Anki card templates are owned by the selected Note Type; Context2Anki does not select an individual card template when adding a note. See [Anki configuration](anki-configuration.md) for the user-facing mapping contract.
 
 ## Security boundaries
 

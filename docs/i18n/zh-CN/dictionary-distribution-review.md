@@ -10,6 +10,8 @@
 
 发布商店版本之前，应取得当前端点的书面许可，或者改用有正式授权的官方 API。
 
+实验分支还加入了 Wiktionary 服务方。它调用 Wikimedia 文档化的 REST 接口，不抓取消费者网页，也不把词典数据打包进扩展；没有服务方音频时使用浏览器本地系统语音。Wiktionary 文本仍然带有适用的 Wikimedia/页面许可证和署名义务，这是风险更低的开放数据路径，不代表免除这些义务。
+
 ## 有道
 
 Context2Anki 当前调用 `https://dict.youdao.com/jsonapi` 及其面向消费者的音频路径。有道官方的[有道词典 API 文档](https://ai.youdao.com/DOCSIRMA/html/dictionary/api/ydcd/index.html)记录的端点则是 `https://openapi.youdao.com/v2/dict`，要求应用 ID、应用密钥和请求签名，并说明该服务需要联系有道商务支持开通。同一页面还明确禁止缓存、再利用和转卖返回数据。

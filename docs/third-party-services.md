@@ -8,7 +8,9 @@ Context2Anki talks directly from the extension background worker to external ser
 | --- | --- | --- | --- | --- |
 | Youdao Dictionary | `https://dict.youdao.com/jsonapi` | Selecting one word while Youdao is configured | Selected word | No dictionary response cache |
 | Bing Dictionary | `https://cn.bing.com/dict/search` | Selecting one word while Bing is configured | Selected word | No dictionary response cache |
+| Wiktionary | `https://en.wiktionary.org/api/rest_v1/page/definition/{word}` | Selecting one word while Wiktionary is configured | Selected word | No dictionary response cache |
 | Dictionary audio | Allowlisted Youdao or Bing audio path | Play audio or save a word with audio | Pronunciation identifier | Only the copy explicitly saved to the user's Anki media |
+| Browser system speech | Browser `speechSynthesis` API | Playing a result without provider audio | Selected word stays in the browser | No audio is uploaded or stored by Context2Anki |
 | DeepSeek | `https://api.deepseek.com/chat/completions` | Clicking the AI trigger while selected, or connection test | Selected text and nearby sentence | The single configured API key and model setting |
 | OpenAI | `https://api.openai.com/v1/chat/completions` | Same, while selected | Selected text and nearby sentence | The single configured API key and model setting |
 | Kimi | `https://api.moonshot.cn/v1/chat/completions` | Same, while selected | Selected text and nearby sentence | The single configured API key and model setting |
@@ -22,6 +24,10 @@ Provider failures are isolated behind `src/services/`; a future documented provi
 Deck names, Note Type names, and field names read from AnkiConnect remain on the local machine and are never included in dictionary or AI requests.
 
 Provider setup, permission behavior, and troubleshooting are documented in [AI provider configuration](ai-provider-configuration.md).
+
+## Open dictionary experiment
+
+The Wiktionary provider uses the official Wikimedia REST endpoint and returns English definitions. It does not download dictionary audio; the floating card uses the browser's local `speechSynthesis` API when the result has no audio URL. Wiktionary content is available under the licenses shown by Wikimedia and individual source pages. If a user redistributes cards containing Wiktionary text, the user is responsible for preserving the applicable attribution and share-alike notices.
 
 ## Unofficial dictionary and audio endpoints
 

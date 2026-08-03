@@ -10,6 +10,8 @@ The current Youdao and Bing webpage endpoints are not cleared for a Chrome Web S
 
 Before a store release, either obtain written permission for the current endpoints or replace them with officially licensed APIs.
 
+The experimental branch also includes a Wiktionary provider. It uses Wikimedia's documented REST endpoint rather than scraping a consumer page, does not bundle dictionary data, and uses browser-local speech synthesis instead of provider audio. Wiktionary text still carries the applicable Wikimedia/page license and attribution obligations; this is a lower-risk open-data path, not a blanket waiver of those obligations.
+
 ## Youdao
 
 Context2Anki currently calls `https://dict.youdao.com/jsonapi` and the associated consumer audio path. Youdao's official [Dictionary API documentation](https://ai.youdao.com/DOCSIRMA/html/dictionary/api/ydcd/index.html) instead documents `https://openapi.youdao.com/v2/dict`, requires an application ID, secret, and signed requests, and says the service must be enabled through Youdao business support. The same page prohibits caching, reuse, and resale of returned data.

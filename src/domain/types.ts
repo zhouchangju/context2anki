@@ -1,5 +1,5 @@
 export type SourceKind = 'dictionary' | 'ai';
-export type WordDictionaryId = 'youdao' | 'bing';
+export type WordDictionaryId = 'youdao' | 'bing' | 'wiktionary';
 export type AiProviderId = 'deepseek' | 'openai' | 'kimi' | 'gemini';
 
 export interface SelectionSnapshot {

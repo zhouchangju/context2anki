@@ -110,7 +110,7 @@ function isSettingsSaveRequest(
   if ('modelId' in patch &&
       (typeof patch.modelId !== 'string' || !patch.modelId.trim() || patch.modelId.length > 200)) return false;
   if ('wordDictionaryId' in patch &&
-      patch.wordDictionaryId !== 'youdao' && patch.wordDictionaryId !== 'bing') return false;
+      patch.wordDictionaryId !== 'youdao' && patch.wordDictionaryId !== 'bing' && patch.wordDictionaryId !== 'wiktionary') return false;
   if ('ankiUrl' in patch &&
       (typeof patch.ankiUrl !== 'string' ||
         !isAllowedAnkiUrl(patch.ankiUrl) ||

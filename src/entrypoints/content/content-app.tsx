@@ -306,11 +306,29 @@ export function ContentApp() {
     }
   };
   const playAudio = async () => {
-    if (!result?.audioUrl) return;
+    if (!result) return;
     const requestId = selection.requestId;
     setPending('audio');
     setNotice('');
     try {
+      if (!result.audioUrl) {
+        if (typeof speechSynthesis === 'undefined') {
+          throw new Error('当前浏览器不支持系统语音。');
+        }
+        const utterance = new SpeechSynthesisUtterance(result.text);
+        utterance.lang = 'en-US';
+        utterance.onend = () => {
+          if (activeSelectionId.current === requestId) setPending(null);
+        };
+        utterance.onerror = () => {
+          if (activeSelectionId.current === requestId) {
+            setNotice('系统语音播放失败，请重试。');
+            setPending(null);
+          }
+        };
+        speechSynthesis.speak(utterance);
+        return;
+      }
       // Create/resume synchronously from the click so Chrome treats playback as user initiated.
       audioContext.current ??= new AudioContext();
       await audioContext.current.resume();
@@ -340,7 +358,7 @@ export function ContentApp() {
       {result && <>
         {selection.isWord ? <div className="c2a-topline">
           <div className="c2a-headword">{result.text}</div>
-          {result.audioUrl && <button className="c2a-top-button c2a-audio-button" aria-label="播放美音" title="播放美音" disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : <SpeakerIcon />}</button>}
+          <button className="c2a-top-button c2a-audio-button" aria-label="播放发音" title={result.audioUrl ? '播放美音' : '使用系统语音朗读'} disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : <SpeakerIcon />}</button>
           <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
           {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
         </div> : <div className="c2a-sentence-header">

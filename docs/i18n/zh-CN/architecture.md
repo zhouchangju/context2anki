@@ -34,7 +34,7 @@ Context2Anki 是一个基于 Manifest V3 的 Chrome 扩展，使用 WXT、React�
 
 ## 词典选择
 
-已保存的 `wordDictionaryId` 会为后续的单词查询精确选定一个服务方。后台 worker 通过 `services/dictionary.ts` 路由；浮动 UI 与 Anki 写入器消费同一个 `LookupResult` 结构，与服务方无关。这保留了单一结果的产品边界，而不是把卡片变成多词典聚合器。
+已保存的 `wordDictionaryId` 会为后续的单词查询精确选定一个服务方。后台 worker 通过 `services/dictionary.ts` 路由；浮动 UI 与 Anki 写入器消费同一个 `LookupResult` 结构，与服务方无关。实验性的 Wiktionary 服务方返回英文释义，结果没有服务方音频时使用浏览器系统语音。这保留了单一结果的产品边界，而不是把卡片变成多词典聚合器。
 
 ## AI 服务方选择
 
@@ -56,7 +56,7 @@ Context2Anki 是一个基于 Manifest V3 的 Chrome 扩展，使用 WXT、React�
 
 `setupAnki` 不会修改已有笔记类型或其卡片模板。它只校验映射的字段是否存在。如果所选牌组或笔记类型不存在，显式的创建/校验操作会基于所选映射创建它。
 
-当映射了 `去重标识` 时，重复检测使用归一化后的选中文本加上语境。没有该映射时，划词仍可工作，但扩展层面的精确重复检测不可用。单词笔记会收到 `dictionary-youdao` 或 `dictionary-bing` 标签。Anki 卡片模板由所选笔记类型拥有；Context2Anki 添加笔记时不会单独选择某个卡片模板。面向用户的映射契约详见 [Anki 配置](anki-configuration.md)。
+当映射了 `去重标识` 时，重复检测使用归一化后的选中文本加上语境。没有该映射时，划词仍可工作，但扩展层面的精确重复检测不可用。单词笔记会收到 `dictionary-youdao`、`dictionary-bing` 或 `dictionary-wiktionary` 标签。Anki 卡片模板由所选笔记类型拥有；Context2Anki 添加笔记时不会单独选择某个卡片模板。面向用户的映射契约详见 [Anki 配置](anki-configuration.md)。
 
 ## 安全边界
 

@@ -51,7 +51,7 @@ The generated ZIP is suitable for a GitHub Release or for loading as an unpacked
 
 ## What the extension does
 
-- Select one English word: query the configured Youdao or Bing dictionary and show concise Chinese meanings, American IPA, and playable US audio.
+- Select one English word: query the configured Youdao, Bing, or experimental Wiktionary provider and show concise definitions. Wiktionary results use browser system speech instead of downloading provider audio.
 - Select multiple words: show a compact AI trigger at the pointer-up position; no AI request happens until the trigger is clicked.
 - Keep the exact selected phrase or sentence visible as read-only original text while meaning and learning notes remain editable.
 - Add the edited result to the configured Anki deck and Note Type through local AnkiConnect.

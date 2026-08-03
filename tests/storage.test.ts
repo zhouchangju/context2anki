@@ -5,14 +5,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubStoredSettings(settings: Record<string, unknown>) {
+function stubStoredSettings(settings?: Record<string, unknown>) {
   const set = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal('chrome', {
     storage: {
       local: {
-        get: vi.fn().mockResolvedValue({
-          'context2anki.settings.v1': settings
-        }),
+        get: vi.fn().mockResolvedValue(
+          settings === undefined ? {} : { 'context2anki.settings.v1': settings }
+        ),
         set
       }
     }
@@ -21,6 +21,12 @@ function stubStoredSettings(settings: Record<string, unknown>) {
 }
 
 describe('settings migration', () => {
+  it('uses Wiktionary for a fresh install', async () => {
+    stubStoredSettings();
+
+    await expect(getSettings()).resolves.toMatchObject({ wordDictionaryId: 'wiktionary' });
+  });
+
   it('uses Youdao for settings saved before dictionary selection existed', async () => {
     stubStoredSettings({ deckName: 'Existing deck' });
 

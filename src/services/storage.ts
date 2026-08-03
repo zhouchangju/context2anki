@@ -1,6 +1,6 @@
 import { isAllowedAnkiUrl } from '../domain/anki';
 import { getAiProvider, isAiProviderId } from './ai-providers';
-import { PublicError, type Settings, type SettingsPatch } from '../domain/types';
+import { PublicError, type Settings, type SettingsPatch, type WordDictionaryId } from '../domain/types';
 
 const SETTINGS_KEY = 'context2anki.settings.v1';
 
@@ -8,7 +8,7 @@ export const defaultSettings: Settings = {
   apiKey: '',
   aiProviderId: 'deepseek',
   modelId: 'deepseek-v4-flash',
-  wordDictionaryId: 'youdao',
+  wordDictionaryId: 'wiktionary',
   ankiUrl: 'http://127.0.0.1:8765',
   deckName: 'Context2Anki',
   modelName: 'Context2Anki',
@@ -29,6 +29,11 @@ export const defaultSettings: Settings = {
 export async function getSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get(SETTINGS_KEY);
   const storedSettings = stored[SETTINGS_KEY] as Partial<Settings> | undefined;
+  const wordDictionaryId: WordDictionaryId = storedSettings?.wordDictionaryId === 'bing' || storedSettings?.wordDictionaryId === 'wiktionary'
+    ? storedSettings.wordDictionaryId
+    : storedSettings
+      ? 'youdao'
+      : defaultSettings.wordDictionaryId;
   const aiProviderId = isAiProviderId(storedSettings?.aiProviderId)
     ? storedSettings.aiProviderId
     : defaultSettings.aiProviderId;
@@ -44,7 +49,7 @@ export async function getSettings(): Promise<Settings> {
     ...storedSettings,
     aiProviderId,
     modelId,
-    wordDictionaryId: storedSettings?.wordDictionaryId === 'bing' ? 'bing' : 'youdao',
+    wordDictionaryId,
     ankiFieldMap: {
       ...defaultSettings.ankiFieldMap,
       ...storedSettings?.ankiFieldMap
