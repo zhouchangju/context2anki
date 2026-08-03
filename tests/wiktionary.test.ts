@@ -10,7 +10,7 @@ describe('Wiktionary dictionary provider', () => {
           partOfSpeech: 'Noun',
           definitions: [
             { definition: '' },
-            { definition: 'The <a>surroundings</a> &amp; circumstances.' },
+            { definition: 'The <a>surroundings</a> &amp; circumstances. <style>.mw-parser-output .defdate{font-size:smaller}</style>' },
             { definition: 'A <span>setting</span> for an event.' }
           ]
         }

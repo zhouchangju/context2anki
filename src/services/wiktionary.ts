@@ -40,6 +40,7 @@ function decodeHtml(value: string): string {
 function textContent(fragment: string): string {
   return decodeHtml(fragment
     .replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<[^>]+>/g, ''))
     .replace(/\s+/g, ' ')
     .trim();
