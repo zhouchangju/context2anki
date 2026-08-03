@@ -110,18 +110,20 @@ function AutoSizeTextarea({
   return <textarea ref={ref} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} rows={1} />;
 }
 
-export function ContentApp() {
+export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageCaptureEnabled?: boolean }) {
   const [view, setView] = useState<View>({ kind: 'hidden' });
   const [pending, setPending] = useState<PendingAction>(null);
   const [notice, setNotice] = useState('');
   const [showNotes, setShowNotes] = useState(false);
   const [ankiSaved, setAnkiSaved] = useState(false);
   const [needsPageRefresh, setNeedsPageRefresh] = useState(false);
-  const [pageCaptureNotice, setPageCaptureNotice] = useState('');
+  const [pageCaptureNotice, setPageCaptureNotice] = useState(
+    initialPageCaptureEnabled ? '本页划词已开启' : ''
+  );
   const audioContext = useRef<AudioContext | null>(null);
   const activeSelectionId = useRef<string | null>(null);
   const isUiPointer = useRef(false);
-  const pageCaptureEnabled = useRef(false);
+  const pageCaptureEnabled = useRef(initialPageCaptureEnabled);
   const pageCaptureNoticeTimer = useRef<number | undefined>(undefined);
 
   const reset = () => {

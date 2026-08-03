@@ -11,6 +11,10 @@ uses [Semantic Versioning](https://semver.org/); keep pending changes under
 - Add a quick-start workflow illustration and a GitHub Release build workflow.
 - Add Chrome Web Store listing artwork and document the dictionary distribution review.
 
+## 0.1.1 - 2026-08-03
+
+- Replace persistent all-sites access with user-triggered `activeTab` injection.
+
 ## 0.1.0
 
 - Initial public beta of Context2Anki.

@@ -4,6 +4,7 @@ import { getAiProvider, isAiProviderId } from '../services/ai-providers';
 import { buildYoudaoAudioUrl, fetchDictionaryAudio } from '../services/audio';
 import { synthesizeAzureSpeech } from '../services/azure-speech';
 import { defineBackground } from '#imports';
+import { togglePageCapture } from './background/page-capture';
 import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
 import { cardDraftSchema, selectionSnapshotSchema } from '../domain/schemas';
@@ -12,8 +13,6 @@ import { isEnglishWord } from '../domain/text';
 import {
   PublicError,
   type AnkiFieldMapping,
-  type ContentControlMessage,
-  type PageCaptureState,
   type RequestMessage,
   type ResponseMessage
 } from '../domain/types';
@@ -153,16 +152,8 @@ function asError(error: unknown): ResponseMessage<never> {
   };
 }
 
-function isPageCaptureState(value: unknown): value is PageCaptureState {
-  return typeof value === 'object' && value !== null &&
-    'enabled' in value && typeof value.enabled === 'boolean';
-}
-
-async function togglePageCapture(tabId: number): Promise<void> {
-  const response = await chrome.tabs.sendMessage<ContentControlMessage, PageCaptureState>(tabId, {
-    type: 'TOGGLE_PAGE_CAPTURE'
-  });
-  if (!isPageCaptureState(response)) return;
+async function updatePageCapture(tabId: number): Promise<void> {
+  const response = await togglePageCapture(tabId);
   await chrome.action.setBadgeText({ tabId, text: response.enabled ? 'ON' : '' });
   await chrome.action.setTitle({
     tabId,
@@ -193,7 +184,7 @@ export default defineBackground(() => {
   const onPageCaptureToggle = (tab?: chrome.tabs.Tab) => {
     if (tab?.id === undefined) return;
     const tabId = tab.id;
-    void togglePageCapture(tabId).catch(() => {
+    void updatePageCapture(tabId).catch(() => {
       clearPageCaptureIndicator(tabId);
     });
   };

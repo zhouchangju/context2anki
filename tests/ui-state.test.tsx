@@ -119,6 +119,23 @@ describe('content request lifecycle', () => {
     expect(container.querySelector('.c2a-toolbar')).toBeNull();
   });
 
+  it('starts enabled when injected after an explicit user action', () => {
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<ContentApp initialPageCaptureEnabled />));
+    expect(container.textContent).toContain('本页划词已开启');
+
+    captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
+    sendMessageMock.mockReturnValue(new Promise(() => undefined));
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
+      vi.advanceTimersByTime(80);
+    });
+
+    expect(captureSelectionMock).toHaveBeenCalledTimes(1);
+  });
+
   it('toggles page capture and ignores right-clicks', () => {
     captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
 
