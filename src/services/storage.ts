@@ -13,7 +13,7 @@ export const defaultSettings: Settings = {
   azureSpeechVoice: 'en-US-JennyNeural',
   aiProviderId: 'deepseek',
   modelId: 'deepseek-v4-flash',
-  wordDictionaryId: 'wiktionary',
+  wordDictionaryId: 'youdao',
   pronunciationProvider: 'youdao',
   ankiUrl: 'http://127.0.0.1:8765',
   deckName: 'Context2Anki',

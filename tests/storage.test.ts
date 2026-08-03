@@ -21,11 +21,11 @@ function stubStoredSettings(settings?: Record<string, unknown>) {
 }
 
 describe('settings migration', () => {
-  it('uses Wiktionary for a fresh install', async () => {
+  it('uses Youdao for a fresh install', async () => {
     stubStoredSettings();
 
     await expect(getSettings()).resolves.toMatchObject({
-      wordDictionaryId: 'wiktionary',
+      wordDictionaryId: 'youdao',
       pronunciationProvider: 'youdao'
     });
   });
