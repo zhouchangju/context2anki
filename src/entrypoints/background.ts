@@ -1,7 +1,8 @@
 import { addToAnki, getAnkiMetadata, setupAnki } from '../services/anki';
 import { analyzeWithAi } from '../services/ai';
 import { getAiProvider, isAiProviderId } from '../services/ai-providers';
-import { fetchDictionaryAudio } from '../services/audio';
+import { buildYoudaoAudioUrl, fetchDictionaryAudio } from '../services/audio';
+import { synthesizeAzureSpeech } from '../services/azure-speech';
 import { defineBackground } from '#imports';
 import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
@@ -95,9 +96,15 @@ function isSettingsSaveRequest(
   const patch = message.patch as Record<string, unknown>;
   const allowedKeys = new Set([
     'apiKey',
+    'azureTranslatorKey',
+    'azureTranslatorRegion',
+    'azureSpeechKey',
+    'azureSpeechRegion',
+    'azureSpeechVoice',
     'aiProviderId',
     'modelId',
     'wordDictionaryId',
+    'pronunciationProvider',
     'ankiUrl',
     'deckName',
     'modelName',
@@ -106,11 +113,21 @@ function isSettingsSaveRequest(
   if (!Object.keys(patch).every(key => allowedKeys.has(key))) return false;
   if ('apiKey' in patch && patch.apiKey !== null &&
       (typeof patch.apiKey !== 'string' || patch.apiKey.length > 1000)) return false;
+  for (const key of ['azureTranslatorKey', 'azureSpeechKey']) {
+    if (key in patch && patch[key] !== null &&
+        (typeof patch[key] !== 'string' || patch[key].length > 1000)) return false;
+  }
   if ('aiProviderId' in patch && !isAiProviderId(patch.aiProviderId)) return false;
   if ('modelId' in patch &&
       (typeof patch.modelId !== 'string' || !patch.modelId.trim() || patch.modelId.length > 200)) return false;
   if ('wordDictionaryId' in patch &&
       patch.wordDictionaryId !== 'youdao' && patch.wordDictionaryId !== 'bing' && patch.wordDictionaryId !== 'wiktionary') return false;
+  if ('pronunciationProvider' in patch &&
+      patch.pronunciationProvider !== 'youdao' && patch.pronunciationProvider !== 'azure') return false;
+  for (const key of ['azureTranslatorRegion', 'azureSpeechRegion', 'azureSpeechVoice']) {
+    if (key in patch &&
+        (typeof patch[key] !== 'string' || !patch[key].trim() || patch[key].length > 200)) return false;
+  }
   if ('ankiUrl' in patch &&
       (typeof patch.ankiUrl !== 'string' ||
         !isAllowedAnkiUrl(patch.ankiUrl) ||
@@ -205,15 +222,22 @@ export default defineBackground(() => {
             const settings = await getSettings();
             sendResponse({
               ok: true,
-              data: await lookupWord(selection.data.text, settings.wordDictionaryId)
+              data: await lookupWord(selection.data.text, settings.wordDictionaryId, undefined, settings)
             });
             return;
           }
           case 'GET_AUDIO':
-            if (typeof message.audioUrl !== 'string' || message.audioUrl.length > 5000) {
+            if (typeof message.text !== 'string' || !message.text.trim() || message.text.length > 300 ||
+                (message.audioUrl !== undefined && (typeof message.audioUrl !== 'string' || message.audioUrl.length > 5000))) {
               throw new PublicError('INVALID_REQUEST', '无效的音频请求。');
             }
-            sendResponse({ ok: true, data: await fetchDictionaryAudio(message.audioUrl) });
+            {
+              const settings = await getSettings();
+              const data = settings.pronunciationProvider === 'azure'
+                ? await synthesizeAzureSpeech(message.text.trim(), settings)
+                : await fetchDictionaryAudio(buildYoudaoAudioUrl(message.text.trim()));
+              sendResponse({ ok: true, data });
+            }
             return;
           case 'ANALYZE_SELECTION': {
             const selection = selectionSnapshotSchema.safeParse(message.selection);

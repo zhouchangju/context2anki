@@ -24,7 +24,10 @@ describe('settings migration', () => {
   it('uses Wiktionary for a fresh install', async () => {
     stubStoredSettings();
 
-    await expect(getSettings()).resolves.toMatchObject({ wordDictionaryId: 'wiktionary' });
+    await expect(getSettings()).resolves.toMatchObject({
+      wordDictionaryId: 'wiktionary',
+      pronunciationProvider: 'youdao'
+    });
   });
 
   it('uses Youdao for settings saved before dictionary selection existed', async () => {
@@ -33,6 +36,7 @@ describe('settings migration', () => {
     const settings = await getSettings();
 
     expect(settings.wordDictionaryId).toBe('youdao');
+    expect(settings.pronunciationProvider).toBe('youdao');
     expect(settings.deckName).toBe('Existing deck');
   });
 

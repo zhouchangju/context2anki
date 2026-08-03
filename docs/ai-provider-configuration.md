@@ -54,3 +54,9 @@ Context2Anki does not send the full page, cookies, browsing history, or Anki col
 | Invalid or incomplete response | Retry once; if it persists, choose another model ID supported by the same provider |
 
 Automated tests verify endpoint selection, request shape, response parsing, settings compatibility, and error mapping without using live credentials. Real connectivity remains a manual check because API keys are never stored in the repository or CI.
+
+## Dictionary translation and pronunciation
+
+Wiktionary returns English definitions. To add Chinese translations, enter an Azure Translator resource key and region under **词典、翻译与发音**. The extension uses Azure's Dictionary Lookup endpoint first and falls back to ordinary text translation when the dictionary has no entry.
+
+Pronunciation is independent of the dictionary selection. Choose **Azure Speech 神经语音** and enter a Speech resource key, region, and voice, or choose **有道发音** to use the existing Youdao audio path. Azure host permissions are requested only when the corresponding key is configured and saved. Keys remain in local extension storage and are never sent to content scripts.

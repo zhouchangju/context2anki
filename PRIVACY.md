@@ -8,14 +8,14 @@ This policy is also the public privacy policy for the Chrome Web Store listing. 
 
 ## Data processed
 
-- Selecting one word sends that word only to the configured Youdao or Bing dictionary. Context2Anki does not query both providers for one selection. Playing or saving its pronunciation requests the corresponding audio from that same provider.
+- Selecting one word sends that word only to the configured Youdao, Bing, or Wiktionary dictionary. If Azure Translator is configured for Wiktionary, the same selected word is also sent to Azure Translator. Context2Anki does not query multiple dictionaries for one selection. Playing or saving pronunciation requests audio from the selected Youdao or Azure Speech provider.
 - Clicking the AI trigger sends the selected text and its nearby sentence to the configured AI provider: DeepSeek, OpenAI, Kimi, or Gemini. Context2Anki does not send the full page, cookies, browsing history, or Anki collection.
 - Opening the Anki configuration reads deck names, Note Type names, and field names from the user's loopback AnkiConnect instance. This metadata is not sent to any remote service.
 - Adding a card sends the edited result, context, source title, and source URL to the user's local AnkiConnect instance.
 
 ## Local storage
 
-The configured AI API key and extension settings—including the selected provider, model, Anki deck, Note Type, and field mapping—are stored in `chrome.storage.local`, restricted to trusted extension contexts. They are not synced by Context2Anki. Removing the extension clears its Chrome-managed local storage.
+The configured AI, Azure Translator, and Azure Speech API keys and extension settings—including the selected providers, model, Azure regions/voice, Anki deck, Note Type, and field mapping—are stored in `chrome.storage.local`, restricted to trusted extension contexts. They are not synced by Context2Anki. Removing the extension clears its Chrome-managed local storage.
 
 The WXT development profile under `.wxt/chrome-data` may contain normal browser state. It is ignored by Git and must never be committed or attached to an issue.
 

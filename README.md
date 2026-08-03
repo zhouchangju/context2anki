@@ -51,11 +51,11 @@ The generated ZIP is suitable for a GitHub Release or for loading as an unpacked
 
 ## What the extension does
 
-- Select one English word: query the configured Youdao, Bing, or experimental Wiktionary provider and show concise definitions. Wiktionary results use browser system speech instead of downloading provider audio.
+- Select one English word: query the configured Youdao, Bing, or experimental Wiktionary provider and show concise definitions. Wiktionary results can be supplemented with Chinese translations from Azure Translator.
 - Select multiple words: show a compact AI trigger at the pointer-up position; no AI request happens until the trigger is clicked.
 - Keep the exact selected phrase or sentence visible as read-only original text while meaning and learning notes remain editable.
 - Add the edited result to the configured Anki deck and Note Type through local AnkiConnect.
-- Store American pronunciation audio for single-word cards in Anki media.
+- Play and store pronunciation from either the current Youdao audio endpoint or an Azure Speech neural voice.
 - Record the selected dictionary on word notes with an Anki tag.
 - Read existing Anki decks, Note Types, and fields without rewriting existing card templates.
 

@@ -30,9 +30,15 @@ const basicMapping: AnkiFieldMapping = {
 
 const settings: Settings = {
   apiKey: '',
+  azureTranslatorKey: '',
+  azureTranslatorRegion: 'eastasia',
+  azureSpeechKey: '',
+  azureSpeechRegion: 'eastasia',
+  azureSpeechVoice: 'en-US-JennyNeural',
   aiProviderId: 'deepseek',
   modelId: 'deepseek-v4-flash',
   wordDictionaryId: 'youdao',
+  pronunciationProvider: 'youdao',
   ankiUrl: 'http://127.0.0.1:8765',
   deckName: 'Learning',
   modelName: 'Basic',

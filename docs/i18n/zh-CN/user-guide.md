@@ -59,7 +59,7 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 
 | 操作 | 发送的数据 | 目的地 |
 | --- | --- | --- |
-| 单词查词 | 选中的单词 | 选定的有道或必应词典端点 |
+| 单词查词 | 选中的单词 | 选定的有道、必应或 Wiktionary 端点；可选 Azure Translator |
 | 短语/句子 AI | 选中文本和附近句子 | 你配置的 AI 服务，仅在明确点击 AI 后发送 |
 | 读取 Anki | 牌组、笔记类型和字段名 | 仅发送到本机 AnkiConnect |
 | 保存卡片 | 编辑后的卡片、上下文、标题和 URL | 仅发送到本机 AnkiConnect |
@@ -74,7 +74,7 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 
 ### 查单词需要 AI API Key 吗？
 
-不需要。单词查词不依赖 AI；短语和句子解析才需要 API Key。
+不需要 AI API Key。Wiktionary 的中文翻译和 Azure Speech 发音需要用户自己配置对应的 Azure Key；短语和句子解析仍需要 AI API Key。
 
 ### 选项页读取不到 Anki
 

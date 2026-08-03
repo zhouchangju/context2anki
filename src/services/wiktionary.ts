@@ -1,4 +1,5 @@
-import { PublicError, type LookupResult } from '../domain/types';
+import { PublicError, type LookupResult, type Settings } from '../domain/types';
+import { translateWordToChinese } from './azure-translator';
 
 interface WiktionaryDefinition {
   definition?: string;
@@ -86,7 +87,7 @@ export function parseWiktionaryResponse(text: string, response: WiktionaryRespon
   };
 }
 
-export async function lookupWiktionaryWord(text: string, signal?: AbortSignal): Promise<LookupResult> {
+export async function lookupWiktionaryWord(text: string, signal?: AbortSignal, settings?: Settings): Promise<LookupResult> {
   try {
     const response = await fetch(
       `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(text.trim())}`,
@@ -104,7 +105,19 @@ export async function lookupWiktionaryWord(text: string, signal?: AbortSignal): 
     if (!response.ok) {
       throw new PublicError('DICTIONARY_UNAVAILABLE', 'Wiktionary 暂时无法访问。', true);
     }
-    return parseWiktionaryResponse(text, (await response.json()) as WiktionaryResponse);
+    const result = parseWiktionaryResponse(text, (await response.json()) as WiktionaryResponse);
+    if (!settings?.azureTranslatorKey.trim()) return result;
+    try {
+      const chineseMeanings = await translateWordToChinese(text, settings);
+      return chineseMeanings.length > 0
+        ? { ...result, meaning: [...chineseMeanings, result.meaning].join('\n') }
+        : result;
+    } catch {
+      return {
+        ...result,
+        notes: [...result.notes, 'Azure Translator 中文翻译暂时不可用，请检查 Key、区域或配额。']
+      };
+    }
   } catch (error) {
     if (error instanceof PublicError) throw error;
     throw new PublicError('DICTIONARY_UNAVAILABLE', 'Wiktionary 请求失败，请稍后重试或使用 AI 解析。', true);

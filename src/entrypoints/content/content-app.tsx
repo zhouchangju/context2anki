@@ -311,28 +311,14 @@ export function ContentApp() {
     setPending('audio');
     setNotice('');
     try {
-      if (!result.audioUrl) {
-        if (typeof speechSynthesis === 'undefined') {
-          throw new Error('当前浏览器不支持系统语音。');
-        }
-        const utterance = new SpeechSynthesisUtterance(result.text);
-        utterance.lang = 'en-US';
-        utterance.onend = () => {
-          if (activeSelectionId.current === requestId) setPending(null);
-        };
-        utterance.onerror = () => {
-          if (activeSelectionId.current === requestId) {
-            setNotice('系统语音播放失败，请重试。');
-            setPending(null);
-          }
-        };
-        speechSynthesis.speak(utterance);
-        return;
-      }
       // Create/resume synchronously from the click so Chrome treats playback as user initiated.
       audioContext.current ??= new AudioContext();
       await audioContext.current.resume();
-      const { base64 } = await request<{ base64: string }>({ type: 'GET_AUDIO', audioUrl: result.audioUrl });
+      const { base64 } = await request<{ base64: string }>({
+        type: 'GET_AUDIO',
+        audioUrl: result.audioUrl,
+        text: result.text
+      });
       const buffer = await audioContext.current.decodeAudioData(base64ToBuffer(base64));
       const source = audioContext.current.createBufferSource();
       source.buffer = buffer;
@@ -345,7 +331,7 @@ export function ContentApp() {
       source.start();
     } catch (error) {
       if (activeSelectionId.current === requestId) {
-        setNotice(inlineError(error, '美音播放失败，请重试。'));
+        setNotice(inlineError(error, '发音播放失败，请重试。'));
         setPending(null);
       }
     }
@@ -358,7 +344,7 @@ export function ContentApp() {
       {result && <>
         {selection.isWord ? <div className="c2a-topline">
           <div className="c2a-headword">{result.text}</div>
-          <button className="c2a-top-button c2a-audio-button" aria-label="播放发音" title={result.audioUrl ? '播放美音' : '使用系统语音朗读'} disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : <SpeakerIcon />}</button>
+          <button className="c2a-top-button c2a-audio-button" aria-label="播放发音" title="播放发音" disabled={pending === 'audio'} onClick={() => void playAudio()}>{pending === 'audio' ? <span className="c2a-spinner" /> : <SpeakerIcon />}</button>
           <button className={`c2a-top-button c2a-anki-button ${ankiSaved ? 'is-saved' : ''}`} aria-label={ankiSaved ? '已加入 Anki' : '加入 Anki'} title={ankiSaved ? '已加入 Anki' : '加入 Anki'} disabled={pending !== null || ankiSaved} onClick={() => void add()}>{pending === 'anki' ? <span className="c2a-spinner" /> : ankiSaved ? <CheckIcon /> : <PlusIcon />}</button>
           {result.source === 'dictionary' && <button className="c2a-top-button" disabled={pending !== null} onClick={() => void analyze(selection, view.rect)}>{pending === 'ai' ? <span className="c2a-spinner" /> : 'AI'}</button>}
         </div> : <div className="c2a-sentence-header">

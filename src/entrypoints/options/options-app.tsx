@@ -13,8 +13,12 @@ import type {
   Settings
 } from '../../domain/types';
 
-type SafeSettings = Omit<Settings, 'apiKey'> & { apiKeyConfigured: boolean };
-type BusyAction = 'save' | 'ai-test' | 'ai-clear' | 'anki-read' | 'anki-setup' | null;
+type SafeSettings = Omit<Settings, 'apiKey' | 'azureTranslatorKey' | 'azureSpeechKey'> & {
+  apiKeyConfigured: boolean;
+  azureTranslatorKeyConfigured: boolean;
+  azureSpeechKeyConfigured: boolean;
+};
+type BusyAction = 'save' | 'ai-test' | 'ai-clear' | 'azure-translator-clear' | 'azure-speech-clear' | 'anki-read' | 'anki-setup' | null;
 type Status = { tone: 'success' | 'error' | 'info'; text: string };
 type AnkiMetadataSnapshot = { ankiUrl: string; metadata: AnkiMetadata };
 const createNewValue = '__context2anki_create_new__';
@@ -32,6 +36,8 @@ function errorMessage(error: unknown, fallback: string): string {
 export function OptionsApp() {
   const [settings, setSettings] = useState<SafeSettings | null>(null);
   const [apiKey, setApiKey] = useState('');
+  const [azureTranslatorKey, setAzureTranslatorKey] = useState('');
+  const [azureSpeechKey, setAzureSpeechKey] = useState('');
   const [savedAiProviderId, setSavedAiProviderId] = useState<AiProviderId | null>(null);
   const [savedModelId, setSavedModelId] = useState('');
   const [metadataSnapshot, setMetadataSnapshot] = useState<AnkiMetadataSnapshot | null>(null);
@@ -107,6 +113,18 @@ export function OptionsApp() {
     return chrome.permissions.request({ origins: [provider.permissionOrigin] });
   };
 
+  const requestAzurePermission = async (): Promise<boolean> => {
+    const origins = [
+      settings.wordDictionaryId === 'wiktionary' && (settings.azureTranslatorKeyConfigured || azureTranslatorKey.trim())
+        ? 'https://api.cognitive.microsofttranslator.com/*'
+        : '',
+      settings.pronunciationProvider === 'azure' && (settings.azureSpeechKeyConfigured || azureSpeechKey.trim())
+        ? 'https://*.tts.speech.microsoft.com/*'
+        : ''
+    ].filter(Boolean);
+    return origins.length === 0 || chrome.permissions.request({ origins });
+  };
+
   const changeAiProvider = (providerId: AiProviderId) => {
     const provider = getAiProvider(providerId);
     setSettings(current => current
@@ -155,13 +173,24 @@ export function OptionsApp() {
         });
         return;
       }
+      const azurePermissionGranted = await requestAzurePermission();
+      if (!azurePermissionGranted) {
+        setStatus({ tone: 'error', text: '未授权访问 Azure，设置没有保存。' });
+        return;
+      }
       const next = await request<SafeSettings>({
         type: 'SAVE_OPTIONS',
         patch: {
           apiKey: apiKey.trim() || undefined,
+          azureTranslatorKey: azureTranslatorKey.trim() || undefined,
+          azureTranslatorRegion: settings.azureTranslatorRegion.trim(),
+          azureSpeechKey: azureSpeechKey.trim() || undefined,
+          azureSpeechRegion: settings.azureSpeechRegion.trim(),
+          azureSpeechVoice: settings.azureSpeechVoice.trim(),
           aiProviderId: settings.aiProviderId,
           modelId: settings.modelId.trim(),
           wordDictionaryId: settings.wordDictionaryId,
+          pronunciationProvider: settings.pronunciationProvider,
           ankiUrl: settings.ankiUrl.trim(),
           deckName: settings.deckName.trim(),
           modelName: settings.modelName.trim(),
@@ -172,6 +201,8 @@ export function OptionsApp() {
       setSavedAiProviderId(next.aiProviderId);
       setSavedModelId(next.modelId);
       setApiKey('');
+      setAzureTranslatorKey('');
+      setAzureSpeechKey('');
       setStatus({ tone: 'success', text: '设置已保存。' });
     } catch (error) {
       setStatus({ tone: 'error', text: errorMessage(error, '保存失败。') });
@@ -216,6 +247,25 @@ export function OptionsApp() {
       setStatus({ tone: 'success', text: '已清除本机保存的 API Key。' });
     } catch (error) {
       setStatus({ tone: 'error', text: errorMessage(error, 'API Key 清除失败。') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const clearAzureKey = async (kind: 'translator' | 'speech') => {
+    const busyAction = kind === 'translator' ? 'azure-translator-clear' : 'azure-speech-clear';
+    setBusy(busyAction);
+    try {
+      const next = await request<SafeSettings>({
+        type: 'SAVE_OPTIONS',
+        patch: kind === 'translator' ? { azureTranslatorKey: null } : { azureSpeechKey: null }
+      });
+      setSettings(next);
+      if (kind === 'translator') setAzureTranslatorKey('');
+      else setAzureSpeechKey('');
+      setStatus({ tone: 'success', text: `已清除本机保存的 Azure ${kind === 'translator' ? 'Translator' : 'Speech'} Key。` });
+    } catch (error) {
+      setStatus({ tone: 'error', text: errorMessage(error, 'Azure Key 清除失败。') });
     } finally {
       setBusy(null);
     }
@@ -472,8 +522,8 @@ export function OptionsApp() {
         <div className="section-heading">
           <span>02</span>
           <div>
-            <h2>单词释义来源</h2>
-            <p>单词查询只返回一个词典结果，并把来源记录到 Anki 标签。</p>
+            <h2>词典、翻译与发音</h2>
+            <p>单词查询只返回一个词典结果；中文翻译和发音服务可以分别配置。</p>
           </div>
         </div>
         <div className="form-grid">
@@ -490,8 +540,103 @@ export function OptionsApp() {
               <option value="bing">必应词典</option>
               <option value="wiktionary">Wiktionary（开放英文释义）</option>
             </select>
-            <small>保存后，新选择的单词会使用该词典；Wiktionary 提供英文释义，发音使用浏览器系统语音。</small>
+            <small>保存后，新选择的单词会使用该词典。Wiktionary 负责英文释义；配置 Azure Translator 后会追加中文翻译。</small>
           </label>
+          <label>
+            Azure Translator Key
+            {settings.azureTranslatorKeyConfigured && <span className="configured">已配置</span>}
+            <input
+              type="password"
+              value={azureTranslatorKey}
+              onChange={event => setAzureTranslatorKey(event.target.value)}
+              placeholder={settings.azureTranslatorKeyConfigured ? '留空则保留当前 Key' : '可选：用于中文词典翻译'}
+              autoComplete="off"
+            />
+            <small>只在选中单词时发送该单词；Key 只保存在本机扩展存储。</small>
+          </label>
+          <label>
+            Azure Translator 区域
+            <input
+              value={settings.azureTranslatorRegion}
+              onChange={event => update('azureTranslatorRegion', event.target.value)}
+              placeholder="eastasia"
+              autoComplete="off"
+            />
+          </label>
+        </div>
+        <div className="form-grid">
+          <label>
+            发音服务
+            <select
+              value={settings.pronunciationProvider}
+              onChange={event => update('pronunciationProvider', event.target.value as Settings['pronunciationProvider'])}
+            >
+              <option value="azure">Azure Speech 神经语音</option>
+              <option value="youdao">有道发音</option>
+            </select>
+            <small>Azure Speech 需要自己的 Speech Key；有道发音沿用当前有道音频端点。</small>
+          </label>
+          <label>
+            Azure Speech Key
+            {settings.azureSpeechKeyConfigured && <span className="configured">已配置</span>}
+            <input
+              type="password"
+              value={azureSpeechKey}
+              onChange={event => setAzureSpeechKey(event.target.value)}
+              placeholder={settings.azureSpeechKeyConfigured ? '留空则保留当前 Key' : '可选：用于神经语音'}
+              autoComplete="off"
+            />
+          </label>
+          <label>
+            Azure Speech 区域
+            <input
+              value={settings.azureSpeechRegion}
+              onChange={event => update('azureSpeechRegion', event.target.value)}
+              placeholder="eastasia"
+              autoComplete="off"
+            />
+          </label>
+          <label>
+            神经语音
+            <select
+              value={settings.azureSpeechVoice}
+              onChange={event => update('azureSpeechVoice', event.target.value)}
+            >
+              <option value="en-US-JennyNeural">Jenny（女声）</option>
+              <option value="en-US-AriaNeural">Aria（女声）</option>
+              <option value="en-US-GuyNeural">Guy（男声）</option>
+              <option value="en-US-AvaNeural">Ava（女声）</option>
+              <option value="en-US-AndrewNeural">Andrew（男声）</option>
+            </select>
+            <small>也可以在代码中替换为 Azure 当前区域支持的其他 Neural voice。</small>
+          </label>
+        </div>
+        {(settings.azureTranslatorKeyConfigured || settings.azureSpeechKeyConfigured) && (
+          <div className="ai-actions">
+            {settings.azureTranslatorKeyConfigured && (
+              <button
+                type="button"
+                className="text-action danger-action"
+                onClick={() => void clearAzureKey('translator')}
+                disabled={busy !== null}
+              >
+                {busy === 'azure-translator-clear' ? '正在清除…' : '清除 Translator Key'}
+              </button>
+            )}
+            {settings.azureSpeechKeyConfigured && (
+              <button
+                type="button"
+                className="text-action danger-action"
+                onClick={() => void clearAzureKey('speech')}
+                disabled={busy !== null}
+              >
+                {busy === 'azure-speech-clear' ? '正在清除…' : '清除 Speech Key'}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="provider-note">
+          Azure Key、区域和语音选择只保存在本机，不会提交到仓库；Azure 服务的费用和配额由你自己的 Azure 资源承担。
         </div>
       </section>
 

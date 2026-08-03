@@ -26,6 +26,8 @@ export default defineConfig({
       'http://localhost/*'
     ],
     optional_host_permissions: [
+      'https://api.cognitive.microsofttranslator.com/*',
+      'https://*.tts.speech.microsoft.com/*',
       'https://api.openai.com/*',
       'https://api.moonshot.cn/*',
       'https://generativelanguage.googleapis.com/*'

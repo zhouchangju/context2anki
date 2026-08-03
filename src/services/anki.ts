@@ -9,7 +9,8 @@ import {
   type CardDraft,
   type Settings
 } from '../domain/types';
-import { isSupportedDictionaryAudioUrl } from './audio';
+import { buildYoudaoAudioUrl, isSupportedDictionaryAudioUrl } from './audio';
+import { synthesizeAzureSpeech } from './azure-speech';
 
 interface AnkiResponse<T> {
   result: T;
@@ -198,14 +199,27 @@ async function toBase64(url: string): Promise<string> {
   return btoa(binary);
 }
 
-async function storeAudio(client: AnkiConnectClient, draft: CardDraft): Promise<string> {
-  if (!draft.audioUrl || !isSupportedDictionaryAudioUrl(draft.audioUrl)) return '';
+async function storeAudio(client: AnkiConnectClient, draft: CardDraft, settings: Settings): Promise<string> {
+  if (draft.source !== 'dictionary') return '';
   try {
-    const contentHash = (await sha256(draft.audioUrl)).slice(0, 16);
+    if (settings.pronunciationProvider === 'azure') {
+      const contentHash = (await sha256(`azure:${settings.azureSpeechRegion}:${settings.azureSpeechVoice}:${draft.text}`)).slice(0, 16);
+      const filename = `context2anki-us-${contentHash}.mp3`;
+      const speech = await synthesizeAzureSpeech(draft.text, settings);
+      await client.invoke('storeMediaFile', {
+        filename,
+        data: speech.base64,
+        deleteExisting: false
+      });
+      return `[sound:${filename}]`;
+    }
+    const audioUrl = buildYoudaoAudioUrl(draft.text);
+    if (!isSupportedDictionaryAudioUrl(audioUrl)) return '';
+    const contentHash = (await sha256(audioUrl)).slice(0, 16);
     const filename = `context2anki-us-${contentHash}.mp3`;
     await client.invoke('storeMediaFile', {
       filename,
-      data: await toBase64(draft.audioUrl),
+      data: await toBase64(audioUrl),
       deleteExisting: false
     });
     return `[sound:${filename}]`;
@@ -254,7 +268,7 @@ export async function addToAnki(draft: CardDraft, settings: Settings): Promise<A
     if (existing.length > 0) return { status: 'duplicate' };
   }
 
-  const audio = await storeAudio(client, draft);
+  const audio = await storeAudio(client, draft, settings);
   const context = normalizeForKey(draft.context) === normalizeForKey(draft.text) ? '' : draft.context;
   const capturedAt = new Date().toISOString();
   const tags = buildAnkiTags(draft);

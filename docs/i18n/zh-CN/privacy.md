@@ -8,7 +8,7 @@ Context2Anki 不包含任何遥测、分析、广告、账户系统或项目方�
 
 ## 处理的数据
 
-- 选中单个单词时，仅会将该单词发送到已配置的有道或必应词典。Context2Anki 不会针对同一个选区同时查询两家服务方。播放或保存发音时，会向同一服务方请求对应的音频。
+- 选中单个单词时，仅会将该单词发送到已配置的有道、必应或 Wiktionary；如果配置 Azure Translator，还会将该单词发送到 Azure Translator。Context2Anki 不会针对同一个选区同时查询多个词典。播放或保存发音时，会按设置向有道或 Azure Speech 请求音频。
 - 点击 AI 触发器时，会将选中的文本及其邻近句子发送到已配置的 AI 服务方：DeepSeek、OpenAI、Kimi 或 Gemini。Context2Anki 不会发送整页内容、Cookie、浏览历史或 Anki 集合。
 - 打开 Anki 配置时，会从用户本机回环的 AnkiConnect 实例读取牌组名称、笔记类型名称和字段名称。这些元数据不会被发送到任何远程服务。
 - 添加卡片时，会将编辑后的结果、上下文、来源标题和来源 URL 发送到用户本地的 AnkiConnect 实例。

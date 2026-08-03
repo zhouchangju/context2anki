@@ -10,7 +10,7 @@ The current Youdao and Bing webpage endpoints are not cleared for a Chrome Web S
 
 Before a store release, either obtain written permission for the current endpoints or replace them with officially licensed APIs.
 
-The experimental branch also includes a Wiktionary provider. It uses Wikimedia's documented REST endpoint rather than scraping a consumer page, does not bundle dictionary data, and uses browser-local speech synthesis instead of provider audio. Wiktionary text still carries the applicable Wikimedia/page license and attribution obligations; this is a lower-risk open-data path, not a blanket waiver of those obligations.
+The experimental branch also includes a Wiktionary provider. It uses Wikimedia's documented REST endpoint rather than scraping a consumer page, does not bundle dictionary data, and can use Azure Translator plus Azure Speech with the user's own resources. Wiktionary text still carries the applicable Wikimedia/page license and attribution obligations; this is a lower-risk open-data path, not a blanket waiver of those obligations.
 
 ## Youdao
 

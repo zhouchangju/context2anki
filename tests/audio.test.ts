@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { isSupportedDictionaryAudioUrl } from '../src/services/audio';
+import { buildYoudaoAudioUrl, isSupportedDictionaryAudioUrl } from '../src/services/audio';
 
 describe('dictionary audio allowlist', () => {
+  it('builds the selected Youdao pronunciation URL from the word', () => {
+    expect(buildYoudaoAudioUrl('rock & roll')).toBe(
+      'https://dict.youdao.com/dictvoice?audio=rock%20%26%20roll&type=2'
+    );
+  });
+
   it('allows only the known Youdao and Bing audio endpoints', () => {
     expect(isSupportedDictionaryAudioUrl(
       'https://dict.youdao.com/dictvoice?audio=sparse&type=2'

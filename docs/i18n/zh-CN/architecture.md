@@ -34,7 +34,7 @@ Context2Anki 是一个基于 Manifest V3 的 Chrome 扩展，使用 WXT、React�
 
 ## 词典选择
 
-已保存的 `wordDictionaryId` 会为后续的单词查询精确选定一个服务方。后台 worker 通过 `services/dictionary.ts` 路由；浮动 UI 与 Anki 写入器消费同一个 `LookupResult` 结构，与服务方无关。实验性的 Wiktionary 服务方返回英文释义，结果没有服务方音频时使用浏览器系统语音。这保留了单一结果的产品边界，而不是把卡片变成多词典聚合器。
+已保存的 `wordDictionaryId` 会为后续的单词查询精确选定一个服务方。后台 worker 通过 `services/dictionary.ts` 路由；浮动 UI 与 Anki 写入器消费同一个 `LookupResult` 结构，与服务方无关。实验性的 Wiktionary 服务方返回英文释义，也可以通过用户自己的 Azure Translator 资源补充中文翻译。发音是独立设置，可以选择有道音频或 Azure Speech 神经语音。这保留了单一结果的产品边界，而不是把卡片变成多词典聚合器。
 
 ## AI 服务方选择
 

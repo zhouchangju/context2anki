@@ -9,8 +9,9 @@ Context2Anki 直接从扩展后台 service worker 与外部服务通信，没有
 | 有道词典 | `https://dict.youdao.com/jsonapi` | 在配置了有道时选中一个单词 | 选中的单词 | 不缓存词典响应 |
 | 必应词典 | `https://cn.bing.com/dict/search` | 在配置了必应时选中一个单词 | 选中的单词 | 不缓存词典响应 |
 | Wiktionary | `https://en.wiktionary.org/api/rest_v1/page/definition/{word}` | 在配置了 Wiktionary 时选中一个单词 | 选中的单词 | 不缓存词典响应 |
-| 词典音频 | 白名单内的有道或必应音频路径 | 播放音频或保存带音频的单词 | 发音标识 | 仅显式保存到用户 Anki 媒体的那份副本 |
-| 浏览器系统语音 | 浏览器 `speechSynthesis` API | 结果没有服务方音频时播放 | 选中的单词留在浏览器内 | Context2Anki 不上传或保存音频 |
+| Azure Translator | `https://api.cognitive.microsofttranslator.com/Dictionary/Lookup` 和 `/translate` | 配置 Azure Translator Key 后选中一个单词 | 选中的单词 | 不缓存翻译响应 |
+| 词典音频 | 选择有道发音时使用白名单内的有道音频路径 | 播放音频或保存带音频的单词 | 选中的单词或发音标识 | 仅显式保存到用户 Anki 媒体的那份副本 |
+| Azure Speech | `https://{region}.tts.speech.microsoft.com/cognitiveservices/v1` | 选择 Azure Speech 后播放或保存单词 | 选中的单词 | 仅显式保存到用户 Anki 媒体的合成音频 |
 | DeepSeek | `https://api.deepseek.com/chat/completions` | 选中后点击 AI 触发器，或连接测试 | 选中文本及附近句子 | 单个已配置的 API Key 与模型设置 |
 | OpenAI | `https://api.openai.com/v1/chat/completions` | 同上，在选中状态下 | 选中文本及附近句子 | 单个已配置的 API Key 与模型设置 |
 | Kimi | `https://api.moonshot.cn/v1/chat/completions` | 同上，在选中状态下 | 选中文本及附近句子 | 单个已配置的 API Key 与模型设置 |
@@ -27,7 +28,7 @@ Context2Anki 直接从扩展后台 service worker 与外部服务通信，没有
 
 ## 开放词典实验
 
-Wiktionary 服务方使用 Wikimedia 官方 REST 接口，返回英文释义，不下载词典音频。结果没有音频地址时，浮动卡片使用浏览器本地的 `speechSynthesis` API。Wiktionary 内容适用 Wikimedia 及对应来源页面标示的许可证；如果用户再分发包含 Wiktionary 文本的卡片，需要自行保留适用的署名和相同方式共享声明。
+Wiktionary 服务方使用 Wikimedia 官方 REST 接口，返回英文释义。配置后，Azure Translator 会补充中文词典翻译。发音服务独立选择：有道选项使用当前有道音频端点，Azure Speech 选项使用选择的神经语音。Wiktionary 内容适用 Wikimedia 及对应来源页面标示的许可证；如果用户再分发包含 Wiktionary 文本的卡片，需要自行保留适用的署名和相同方式共享声明。
 
 ## 非官方词典与音频端点
 

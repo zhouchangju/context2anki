@@ -1,5 +1,9 @@
 import { PublicError } from '../domain/types';
 
+export function buildYoudaoAudioUrl(text: string): string {
+  return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+}
+
 export function isSupportedDictionaryAudioUrl(audioUrl: string): boolean {
   try {
     const url = new URL(audioUrl);

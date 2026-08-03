@@ -34,7 +34,7 @@ If Chrome reloads the extension while a page is open, the content script detects
 
 ## Dictionary selection
 
-The saved `wordDictionaryId` selects exactly one provider for future word lookups. The background worker routes through `services/dictionary.ts`; the floating UI and Anki writer consume the same `LookupResult` shape regardless of provider. The experimental Wiktionary provider returns English definitions and uses browser system speech when no provider audio exists. This preserves the single-result product boundary instead of turning the card into a multi-dictionary aggregator.
+The saved `wordDictionaryId` selects exactly one provider for future word lookups. The background worker routes through `services/dictionary.ts`; the floating UI and Anki writer consume the same `LookupResult` shape regardless of provider. The experimental Wiktionary provider returns English definitions and can add Chinese translations through the user's Azure Translator resource. Pronunciation is an independent setting: Youdao audio or Azure Speech neural synthesis. This preserves the single-result product boundary instead of turning the card into a multi-dictionary aggregator.
 
 ## AI provider selection
 

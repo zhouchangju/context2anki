@@ -1,5 +1,6 @@
 export type SourceKind = 'dictionary' | 'ai';
 export type WordDictionaryId = 'youdao' | 'bing' | 'wiktionary';
+export type PronunciationProviderId = 'youdao' | 'azure';
 export type AiProviderId = 'deepseek' | 'openai' | 'kimi' | 'gemini';
 
 export interface SelectionSnapshot {
@@ -44,17 +45,25 @@ export type AnkiFieldKey = keyof AnkiFieldMapping;
 
 export interface Settings {
   apiKey: string;
+  azureTranslatorKey: string;
+  azureTranslatorRegion: string;
+  azureSpeechKey: string;
+  azureSpeechRegion: string;
+  azureSpeechVoice: string;
   aiProviderId: AiProviderId;
   modelId: string;
   wordDictionaryId: WordDictionaryId;
+  pronunciationProvider: PronunciationProviderId;
   ankiUrl: string;
   deckName: string;
   modelName: string;
   ankiFieldMap: AnkiFieldMapping;
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'apiKey'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'apiKey' | 'azureTranslatorKey' | 'azureSpeechKey'>> & {
   apiKey?: string | null;
+  azureTranslatorKey?: string | null;
+  azureSpeechKey?: string | null;
 };
 
 export interface AnkiMetadata {
@@ -92,7 +101,7 @@ export class PublicError extends Error {
 
 export type RequestMessage =
   | { type: 'LOOKUP_WORD'; selection: SelectionSnapshot }
-  | { type: 'GET_AUDIO'; audioUrl: string }
+  | { type: 'GET_AUDIO'; audioUrl?: string; text: string }
   | { type: 'ANALYZE_SELECTION'; selection: SelectionSnapshot }
   | { type: 'ADD_TO_ANKI'; draft: CardDraft }
   | { type: 'GET_OPTIONS' }
