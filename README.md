@@ -62,6 +62,7 @@ The generated ZIP is suitable for a GitHub Release or for loading as an unpacked
 ## Documentation
 
 - [User guide](docs/user-guide.md): positioning, setup, workflow, data boundaries, and FAQ.
+- [Azure service setup](docs/azure-services-setup.md): Translator meanings, Speech neural voices, keys, regions, and common mistakes.
 - [AI provider configuration](docs/ai-provider-configuration.md): supported providers, model IDs, permissions, and troubleshooting.
 - [Anki configuration](docs/anki-configuration.md): deck, Note Type, field mapping, creation, and duplicate behavior.
 - [Floating UI and visual assets](docs/floating-ui.md): selection behavior, close rules, feedback states, and icon asset pipeline.

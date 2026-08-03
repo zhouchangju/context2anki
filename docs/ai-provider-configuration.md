@@ -60,3 +60,5 @@ Automated tests verify endpoint selection, request shape, response parsing, sett
 Wiktionary returns English definitions. To add Chinese translations, enter an Azure Translator resource key and region under **词典、翻译与发音**. The extension uses Azure's Dictionary Lookup endpoint first and falls back to ordinary text translation when the dictionary has no entry.
 
 Pronunciation is independent of the dictionary selection. Choose **Azure Speech 神经语音** and enter a Speech resource key, region, and voice, or choose **有道发音** to use the existing Youdao audio path. Azure host permissions are requested only when the corresponding key is configured and saved. Keys remain in local extension storage and are never sent to content scripts.
+
+For a first-time Azure setup, follow [Configure Azure translation and pronunciation](azure-services-setup.md). It walks through the Azure Portal choices, the `East Asia` to `eastasia` region mapping, the `KEY 1` location, Chrome permissions, and common errors.

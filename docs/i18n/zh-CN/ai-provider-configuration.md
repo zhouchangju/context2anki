@@ -60,3 +60,5 @@ Context2Anki 不会发送整页内容、Cookie、浏览历史或 Anki 集合数�
 Wiktionary 返回英文释义。要补充中文翻译，请在 **词典、翻译与发音** 中填写 Azure Translator 资源的 Key 和区域。扩展会优先调用 Azure 的 Dictionary Lookup；词典没有结果时再回退到普通文本翻译。
 
 发音与词典选择独立。选择 **Azure Speech 神经语音** 并填写 Speech 资源的 Key、区域和语音，或者选择 **有道发音**，继续使用现有的有道音频端点。只有配置并保存对应 Key 时才会申请 Azure 主机权限。Key 保存在扩展本地存储中，不会发送给内容脚本。
+
+第一次使用 Azure 时，建议先阅读 [Azure 翻译与发音服务配置](azure-services-setup.md)。文档按 Portal 页面顺序说明了应该选择的 Microsoft 资源、`East Asia` 与 `eastasia` 的对应关系、`KEY 1` 的位置、Chrome 权限和常见错误。

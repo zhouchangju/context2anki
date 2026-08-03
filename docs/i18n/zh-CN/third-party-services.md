@@ -26,6 +26,8 @@ Context2Anki 直接从扩展后台 service worker 与外部服务通信，没有
 
 服务方设置、权限行为和故障排查详见 [AI 服务方配置](ai-provider-configuration.md)。
 
+首次申请 Azure 资源时，请参阅 [Azure 翻译与发音服务配置](azure-services-setup.md)，其中列出了 Portal 中应该选择的 Microsoft 服务和 Key 获取位置。
+
 ## 开放词典实验
 
 Wiktionary 服务方使用 Wikimedia 官方 REST 接口，返回英文释义。配置后，Azure Translator 会补充中文词典翻译。发音服务独立选择：有道选项使用当前有道音频端点，Azure Speech 选项使用选择的神经语音。Wiktionary 内容适用 Wikimedia 及对应来源页面标示的许可证；如果用户再分发包含 Wiktionary 文本的卡片，需要自行保留适用的署名和相同方式共享声明。

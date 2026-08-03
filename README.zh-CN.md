@@ -62,6 +62,7 @@ npm run zip
 ## 文档
 
 - [使用指南](docs/i18n/zh-CN/user-guide.md)：产品定位、上手流程、数据边界和常见问题。
+- [Azure 服务申请与配置](docs/i18n/zh-CN/azure-services-setup.md)：Translator 中文释义、Speech 神经语音、Key、Region 和常见误区。
 - [AI 服务配置](docs/i18n/zh-CN/ai-provider-configuration.md)：支持的服务、模型、权限和排错。
 - [Anki 配置](docs/i18n/zh-CN/anki-configuration.md)：牌组、笔记类型、字段映射、创建和去重。
 - [浮动 UI 与视觉资源](docs/i18n/zh-CN/floating-ui.md)：选区行为、关闭规则和反馈状态。

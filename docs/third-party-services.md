@@ -26,6 +26,8 @@ Deck names, Note Type names, and field names read from AnkiConnect remain on the
 
 Provider setup, permission behavior, and troubleshooting are documented in [AI provider configuration](ai-provider-configuration.md).
 
+For first-time Azure resource setup, see [Configure Azure translation and pronunciation](azure-services-setup.md), which lists the Microsoft services to select in the Portal and where to retrieve the keys.
+
 ## Open dictionary experiment
 
 The Wiktionary provider uses the official Wikimedia REST endpoint and returns English definitions. When configured, Azure Translator adds Chinese dictionary translations. Pronunciation is selected independently: Youdao uses its current audio endpoint, while Azure Speech uses the selected neural voice. Wiktionary content is available under the licenses shown by Wikimedia and individual source pages. If a user redistributes cards containing Wiktionary text, the user is responsible for preserving the applicable attribution and share-alike notices.

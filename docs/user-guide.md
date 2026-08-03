@@ -44,6 +44,8 @@ Open the options page. The first-install page explains the same flow:
 
 The default Context2Anki deck and Note Type can be created explicitly. Existing Note Types are validated but not rewritten.
 
+To add Chinese meanings to Wiktionary or use Azure Speech neural pronunciation, follow [Azure service setup](azure-services-setup.md) to create the corresponding resource, then enter its key and region under **词典、翻译与发音**. You can skip Azure and use Youdao pronunciation for a first lookup-only test.
+
 ### 4. Use it on a page
 
 Open an English webpage and click the Context2Anki toolbar icon. The badge must show `ON` for the current page.
@@ -59,7 +61,8 @@ The page toggle resets after navigation or refresh. This keeps capture explicit 
 
 | Action | Data sent | Destination |
 | --- | --- | --- |
-| Single-word lookup | Selected word | The selected Youdao or Bing dictionary endpoint |
+| Single-word lookup | Selected word | The selected Youdao, Bing, or Wiktionary endpoint; optionally Azure Translator |
+| Pronunciation | Selected word | Youdao audio or Azure Speech, according to the selected provider |
 | Phrase/sentence AI | Selected text and nearby sentence | The configured AI provider, after the explicit AI click |
 | Read Anki | Deck, Note Type, and field names | Local AnkiConnect only |
 | Save card | Edited card, context, title, and URL | Local AnkiConnect only |

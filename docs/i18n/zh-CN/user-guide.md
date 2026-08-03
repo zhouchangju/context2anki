@@ -44,6 +44,8 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 
 默认的 `Context2Anki` 牌组和笔记类型可以通过显式操作创建。已有笔记类型只会被读取和校验，不会被改写。
 
+如果要使用 Wiktionary 的中文释义或 Azure Speech 神经语音，请先按 [Azure 服务申请与配置](azure-services-setup.md) 创建对应资源，再把 Key 和 Region 填入“词典、翻译与发音”。只想先体验查词时，可以跳过 Azure，使用有道发音。
+
 ### 4. 在网页中使用
 
 打开英文网页，点击 Context2Anki 工具栏图标；当前页徽章显示 `ON` 后才能划词。
