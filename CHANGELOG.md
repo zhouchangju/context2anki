@@ -6,6 +6,7 @@ uses [Semantic Versioning](https://semver.org/); keep pending changes under
 
 ## Unreleased
 
+- Clarify GitHub Release downloads and unpacked-extension installation in Chrome.
 - Add a first-install options page and a three-step setup guide.
 - Document the reading-to-memory positioning, user quick start, and Chrome Web Store release checklist.
 - Add a quick-start workflow illustration and a GitHub Release build workflow.

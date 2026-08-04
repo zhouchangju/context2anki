@@ -33,12 +33,15 @@ Context2Anki 是一个用于上下文英语查词和“有意识地把 AI 结果
 
 ### 普通用户
 
-1. 从[最新 GitHub Release](https://github.com/zhouchangju/context2anki/releases) 下载 ZIP。如果暂时还没有 Release，请按下面的源码方式构建。
-2. 解压 ZIP，打开 `chrome://extensions`，启用**开发者模式**，选择**加载已解压的扩展程序**，选中解压后的 `chrome-mv3` 目录。
-3. 如果要保存卡片，启动 Anki Desktop，并按照 [AnkiConnect 安装说明](https://ankiweb.net/shared/info/2055492159)安装插件，代码为 `2055492159`。
-4. 打开 Context2Anki 选项页。只有需要短语/句子 AI 解析时才需要保存 AI 服务和 API Key；单词查词不依赖 AI。
-5. 点击**读取 Anki**，选择牌组和笔记类型，至少映射“原文”和“含义”，然后点击**创建 / 校验**和**保存设置**。
-6. 打开英文网页，点击 Context2Anki 工具栏图标，直到徽章显示 `ON`，再开始选中文字。
+在 Context2Anki 上架 Chrome 应用商店之前，需要通过 GitHub Release 以“已解压扩展程序”的方式安装：
+
+1. 打开[最新 GitHub Release](https://github.com/zhouchangju/context2anki/releases/latest)，在 **Assets** 中下载 `context2anki-X.Y.Z-chrome.zip`；不要下载 GitHub 自动生成的两个 **Source code** 压缩包。
+2. 把 ZIP 解压到一个准备长期保留的目录。要选择的目录中应当直接包含 `manifest.json`；Chrome 会一直从这里读取扩展文件，安装后不要删除该目录。
+3. 打开 `chrome://extensions`，启用**开发者模式**，点击**加载已解压的扩展程序**，选择刚才解压的目录。
+4. 如果要保存卡片，启动 Anki Desktop，并按照 [AnkiConnect 安装说明](https://ankiweb.net/shared/info/2055492159)安装插件，代码为 `2055492159`。
+5. 打开 Context2Anki 选项页。只有需要短语/句子 AI 解析时才需要保存 AI 服务和 API Key；单词查词不依赖 AI。
+6. 点击**读取 Anki**，选择牌组和笔记类型，至少映射“原文”和“含义”，然后点击**创建 / 校验**和**保存设置**。
+7. 打开英文网页，点击 Context2Anki 工具栏图标，直到徽章显示 `ON`，再开始选中文字。
 
 选中单词会自动打开词典卡片。选中短语或句子后，点击 AI 图标，按需编辑结果，再点击 `+` 保存到 Anki。
 

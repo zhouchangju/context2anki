@@ -37,9 +37,13 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 
 ### 1. 安装扩展
 
-普通用户建议从最新 GitHub Release 下载 ZIP，解压后打开 `chrome://extensions`，启用**开发者模式**，选择**加载已解压的扩展程序**，选中解压后的 `chrome-mv3` 目录。
+在 Context2Anki 上架 Chrome 应用商店之前，请通过 GitHub Release 安装：
 
-开发者从源码运行请参阅主 [README](../../../README.zh-CN.md)。
+1. 打开[最新 GitHub Release](https://github.com/zhouchangju/context2anki/releases/latest)，展开 **Assets**，下载 `context2anki-X.Y.Z-chrome.zip`。GitHub 自动生成的两个 **Source code** 压缩包不是可安装的扩展程序包。
+2. 把 ZIP 解压到一个准备长期保留的目录，并确认要选择的目录中直接包含 `manifest.json`；Chrome 后续仍会从这个位置读取扩展文件。
+3. 打开 `chrome://extensions`，启用**开发者模式**，点击**加载已解压的扩展程序**，选择刚才解压的目录。
+
+不要直接选择 ZIP，也不要在加载后删除或移动解压目录。开发者从源码运行请参阅主 [README](../../../README.zh-CN.md)。
 
 ### 2. 准备 Anki（查词可选，保存卡片必需）
 

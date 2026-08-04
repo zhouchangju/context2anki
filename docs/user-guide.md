@@ -37,9 +37,13 @@ The product is intentionally not a full-page translator, scraper, AnkiWeb synchr
 
 ### 1. Install the extension
 
-For a normal installation, download the ZIP from the latest GitHub Release, unzip it, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the unpacked `chrome-mv3` directory.
+Until Context2Anki is available through the Chrome Web Store, install it from a GitHub Release:
 
-For development, follow the source setup in the main [README](../README.md).
+1. Open the [latest GitHub Release](https://github.com/zhouchangju/context2anki/releases/latest), expand **Assets**, and download `context2anki-X.Y.Z-chrome.zip`. The automatically generated **Source code** archives are not installable extension packages.
+2. Extract the ZIP to a folder you plan to keep. Confirm that `manifest.json` is directly inside the folder you will select; Chrome continues loading the unpacked extension from that location.
+3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the extracted folder.
+
+Do not select the ZIP itself, and do not delete or move the extracted folder after loading it. For a source checkout, follow the development setup in the main [README](../README.md).
 
 ### 2. Prepare Anki (optional for lookup, required for saving)
 

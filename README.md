@@ -33,12 +33,15 @@ That is why I made Context2Anki even though plenty of lookup and translation too
 
 ### For users
 
-1. Download the ZIP from the [latest GitHub Release](https://github.com/zhouchangju/context2anki/releases). If there is no release yet, use the source build below.
-2. Unzip it, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the unpacked `chrome-mv3` directory.
-3. Start Anki Desktop and install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) with add-on code `2055492159` if you want to save cards.
-4. Open Context2Anki options. Save an AI provider only if you want phrase/sentence analysis; dictionary lookup works without an AI key.
-5. Click **Read Anki**, select a deck and Note Type, map at least the original-text and meaning fields, then click **Create / validate** and **Save settings**.
-6. Open an English webpage, click the Context2Anki toolbar icon until the badge shows `ON`, and select text.
+Until Context2Anki is available through the Chrome Web Store, install the GitHub Release as an unpacked extension:
+
+1. Open the [latest GitHub Release](https://github.com/zhouchangju/context2anki/releases/latest). Under **Assets**, download `context2anki-X.Y.Z-chrome.zip`—not either of the automatically generated **Source code** archives.
+2. Extract the ZIP to a folder you plan to keep. The selected folder should directly contain `manifest.json`; Chrome loads the extension from this folder, so do not delete it after installation.
+3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select that extracted folder.
+4. Start Anki Desktop and install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) with add-on code `2055492159` if you want to save cards.
+5. Open Context2Anki options. Save an AI provider only if you want phrase/sentence analysis; dictionary lookup works without an AI key.
+6. Click **Read Anki**, select a deck and Note Type, map at least the original-text and meaning fields, then click **Create / validate** and **Save settings**.
+7. Open an English webpage, click the Context2Anki toolbar icon until the badge shows `ON`, and select text.
 
 Single words open the dictionary card automatically. Phrases and sentences show an AI trigger; click it, edit the result if needed, and click `+` to save to Anki.
 
