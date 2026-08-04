@@ -6,7 +6,18 @@
 
 Context2Anki 是一个用于上下文英语查词和“有意识地把 AI 结果写入 Anki”的 Chrome 扩展。选中单词，快速查词；选中短语或句子，在上下文中理解；只在你决定值得记忆时调用 AI；编辑结果；保存到自己的 Anki 结构中。
 
-![Context2Anki 上手流程](docs/assets/quick-start-flow.svg)
+<table>
+  <tr>
+    <th width="33%">01 · 打开本页划词</th>
+    <th width="33%">02 · 选中英文内容</th>
+    <th width="33%">03 · 编辑并保存到 Anki</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/01-enable-page.png" width="250" alt="Context2Anki 扩展图标显示 ON 角标" /></td>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/02-select-english.png" width="250" alt="在网页中选中英文内容" /></td>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/03-edit-and-save.png" width="250" alt="编辑 Context2Anki 卡片并保存到 Anki" /></td>
+  </tr>
+</table>
 
 ## 已经有这么多查词插件，为什么还要做这个？
 

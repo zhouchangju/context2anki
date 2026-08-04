@@ -6,7 +6,18 @@ Turn one meaningful reading moment into an Anki card.
 
 Context2Anki is a Chrome extension for contextual English lookup and deliberate AI-to-Anki capture. Select a word for a fast dictionary lookup; select a phrase or sentence when context matters; ask AI only when you choose to; edit the result; save it to your own Anki structure.
 
-![Context2Anki quick start](docs/assets/quick-start-flow.svg)
+<table>
+  <tr>
+    <th width="33%">01 · Enable this page</th>
+    <th width="33%">02 · Select English</th>
+    <th width="33%">03 · Edit and save to Anki</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/01-enable-page.png" width="250" alt="Context2Anki toolbar icon with the ON badge" /></td>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/02-select-english.png" width="250" alt="English text selected on a webpage" /></td>
+    <td align="center" valign="top"><img src="docs/assets/quick-start/03-edit-and-save.png" width="250" alt="Context2Anki card ready to be edited and saved to Anki" /></td>
+  </tr>
+</table>
 
 ## Why another lookup extension?
 
