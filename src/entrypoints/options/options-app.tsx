@@ -42,6 +42,7 @@ export function OptionsApp() {
   const [savedModelId, setSavedModelId] = useState('');
   const [metadataSnapshot, setMetadataSnapshot] = useState<AnkiMetadataSnapshot | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [aiStatus, setAiStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState<BusyAction>(null);
   const [creatingDeck, setCreatingDeck] = useState(false);
   const [creatingModel, setCreatingModel] = useState(false);
@@ -132,6 +133,7 @@ export function OptionsApp() {
       : current);
     setApiKey('');
     setStatus(null);
+    setAiStatus(null);
   };
 
   const save = async () => {
@@ -203,6 +205,7 @@ export function OptionsApp() {
       setApiKey('');
       setAzureTranslatorKey('');
       setAzureSpeechKey('');
+      setAiStatus(null);
       setStatus({ tone: 'success', text: '设置已保存。' });
     } catch (error) {
       setStatus({ tone: 'error', text: errorMessage(error, '保存失败。') });
@@ -216,23 +219,24 @@ export function OptionsApp() {
       settings.modelId.trim() !== savedModelId ||
       Boolean(apiKey.trim());
     if (hasUnsavedAiChanges) {
-      setStatus({ tone: 'info', text: '请先保存 AI 模型设置，再测试连接。' });
+      setAiStatus({ tone: 'info', text: '请先保存 AI 模型设置，再测试连接。' });
       return;
     }
+    setAiStatus(null);
     setBusy('ai-test');
     try {
       const permissionGranted = await requestAiPermission(settings.aiProviderId);
       if (!permissionGranted) {
-        setStatus({
+        setAiStatus({
           tone: 'error',
           text: `未授权访问 ${getAiProvider(settings.aiProviderId).name}。`
         });
         return;
       }
       const result = await request<{ message: string }>({ type: 'TEST_AI' });
-      setStatus({ tone: 'success', text: result.message });
+      setAiStatus({ tone: 'success', text: result.message });
     } catch (error) {
-      setStatus({ tone: 'error', text: errorMessage(error, 'AI 模型测试失败。') });
+      setAiStatus({ tone: 'error', text: errorMessage(error, 'AI 模型测试失败。') });
     } finally {
       setBusy(null);
     }
@@ -478,7 +482,10 @@ export function OptionsApp() {
             模型 ID
             <input
               value={settings.modelId}
-              onChange={event => update('modelId', event.target.value)}
+              onChange={event => {
+                update('modelId', event.target.value);
+                setAiStatus(null);
+              }}
               placeholder={selectedAiProvider.defaultModelId}
               autoComplete="off"
             />
@@ -490,7 +497,10 @@ export function OptionsApp() {
             <input
               type="password"
               value={apiKey}
-              onChange={event => setApiKey(event.target.value)}
+              onChange={event => {
+                setApiKey(event.target.value);
+                setAiStatus(null);
+              }}
               placeholder={apiKeyConfiguredForProvider ? '留空则保留当前 Key' : '请输入该服务的 API Key'}
               autoComplete="off"
             />
@@ -516,6 +526,11 @@ export function OptionsApp() {
             </button>
           )}
         </div>
+        {aiStatus && (
+          <p className={`status ${aiStatus.tone}`} role="status">
+            {aiStatus.text}
+          </p>
+        )}
       </section>
 
       <section className="settings-card">

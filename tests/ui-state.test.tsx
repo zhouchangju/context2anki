@@ -341,4 +341,46 @@ describe('options loading state', () => {
     container.remove();
     vi.unstubAllGlobals();
   });
+
+  it('shows unsaved AI test feedback next to the test action', async () => {
+    const safeSettings = withoutSecret(defaultSettings);
+    const sendMessage = vi.fn().mockResolvedValue({
+      ok: true,
+      data: safeSettings
+    });
+    vi.stubGlobal('chrome', {
+      runtime: { sendMessage },
+      permissions: { request: vi.fn().mockResolvedValue(true) }
+    });
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(<OptionsApp />);
+      await Promise.resolve();
+    });
+    const testButton = Array.from(container.querySelectorAll('button'))
+      .find(button => button.textContent?.includes('测试 DeepSeek 连接'));
+    const aiSection = testButton?.closest('.settings-card');
+    const apiKeyInput = aiSection?.querySelector<HTMLInputElement>('input[type="password"]');
+    const valueSetter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value'
+    )?.set;
+
+    act(() => {
+      valueSetter?.call(apiKeyInput, 'unsaved-key');
+      apiKeyInput?.dispatchEvent(new Event('input', { bubbles: true }));
+      testButton?.click();
+    });
+
+    expect(aiSection?.querySelector('[role="status"]')?.textContent)
+      .toBe('请先保存 AI 模型设置，再测试连接。');
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
 });
