@@ -39,7 +39,7 @@ Context2Anki 是一个用于上下文英语查词和“有意识地把 AI 结果
 2. 把 ZIP 解压到一个准备长期保留的目录。要选择的目录中应当直接包含 `manifest.json`；Chrome 会一直从这里读取扩展文件，安装后不要删除该目录。
 3. 打开 `chrome://extensions`，启用**开发者模式**，点击**加载已解压的扩展程序**，选择刚才解压的目录。
 4. 如果要保存卡片，启动 Anki Desktop，并按照 [AnkiConnect 安装说明](https://ankiweb.net/shared/info/2055492159)安装插件，代码为 `2055492159`。
-5. 打开 Context2Anki 选项页。只有需要短语/句子 AI 解析时才需要保存 AI 服务和 API Key；单词查词不依赖 AI。
+5. 打开 Context2Anki 选项页。只有需要短语/句子 AI 解析时才需要保存 AI 服务和 API Key；单词查词不依赖 AI。使用 DeepSeek 时，请按照 [DeepSeek API Key 申请与配置](docs/i18n/zh-CN/deepseek-api-setup.md)操作。
 6. 点击**读取 Anki**，选择牌组和笔记类型，至少映射“原文”和“含义”，然后点击**创建 / 校验**和**保存设置**。
 7. 打开英文网页，点击 Context2Anki 工具栏图标，直到徽章显示 `ON`，再开始选中文字。
 
@@ -76,6 +76,7 @@ npm run zip
 ## 文档
 
 - [使用指南](docs/i18n/zh-CN/user-guide.md)：产品定位、上手流程、数据边界和常见问题。
+- [DeepSeek API Key 申请与配置](docs/i18n/zh-CN/deepseek-api-setup.md)：账号、API Key、余额、扩展配置和常见问题。
 - [Azure 服务申请与配置](docs/i18n/zh-CN/azure-services-setup.md)：Translator 中文释义、Speech 神经语音、Key、Region 和常见误区。
 - [AI 服务配置](docs/i18n/zh-CN/ai-provider-configuration.md)：支持的服务、模型、权限和排错。
 - [Anki 配置](docs/i18n/zh-CN/anki-configuration.md)：牌组、笔记类型、字段映射、创建和去重。

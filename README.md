@@ -39,7 +39,7 @@ Until Context2Anki is available through the Chrome Web Store, install the GitHub
 2. Extract the ZIP to a folder you plan to keep. The selected folder should directly contain `manifest.json`; Chrome loads the extension from this folder, so do not delete it after installation.
 3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select that extracted folder.
 4. Start Anki Desktop and install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) with add-on code `2055492159` if you want to save cards.
-5. Open Context2Anki options. Save an AI provider only if you want phrase/sentence analysis; dictionary lookup works without an AI key.
+5. Open Context2Anki options. Save an AI provider only if you want phrase/sentence analysis; dictionary lookup works without an AI key. For DeepSeek, follow [Get and configure a DeepSeek API key](docs/deepseek-api-setup.md).
 6. Click **Read Anki**, select a deck and Note Type, map at least the original-text and meaning fields, then click **Create / validate** and **Save settings**.
 7. Open an English webpage, click the Context2Anki toolbar icon until the badge shows `ON`, and select text.
 
@@ -76,6 +76,7 @@ The generated ZIP is suitable for a GitHub Release or for loading as an unpacked
 ## Documentation
 
 - [User guide](docs/user-guide.md): positioning, setup, workflow, data boundaries, and FAQ.
+- [DeepSeek API setup](docs/deepseek-api-setup.md): account, API key, balance, extension configuration, and troubleshooting.
 - [Azure service setup](docs/azure-services-setup.md): Translator meanings, Speech neural voices, keys, regions, and common mistakes.
 - [AI provider configuration](docs/ai-provider-configuration.md): supported providers, model IDs, permissions, and troubleshooting.
 - [Anki configuration](docs/anki-configuration.md): deck, Note Type, field mapping, creation, and duplicate behavior.

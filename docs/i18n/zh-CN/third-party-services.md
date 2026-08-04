@@ -26,6 +26,8 @@ Context2Anki 直接从扩展后台 service worker 与外部服务通信，没有
 
 服务方设置、权限行为和故障排查详见 [AI 服务方配置](ai-provider-configuration.md)。
 
+DeepSeek 账号与 Key 的配置步骤，以及其客户端 API Key 限制目前存在的分发不确定性，详见 [DeepSeek API Key 申请与配置](deepseek-api-setup.md)。
+
 首次申请 Azure 资源时，请参阅 [Azure 翻译与发音服务配置](azure-services-setup.md)，其中列出了 Portal 中应该选择的 Microsoft 服务和 Key 获取位置。
 
 ## 开放词典实验

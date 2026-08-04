@@ -29,6 +29,8 @@ Changing the provider replaces the single saved API key. Context2Anki does not r
 
 Use **清除 API Key** to remove the currently saved key from extension storage.
 
+For DeepSeek account registration, API key creation, balance, and first connection testing, follow [Get and configure a DeepSeek API key](deepseek-api-setup.md).
+
 ## Request and response boundary
 
 The background service worker owns all AI network requests. Content scripts cannot read API keys or supply request URLs.

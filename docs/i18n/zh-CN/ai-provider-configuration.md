@@ -29,6 +29,8 @@ Context2Anki 一次只使用一个 AI 服务方、一个 API Key 和一个模型
 
 使用 **清除 API Key** 可从扩展存储中移除当前保存的 Key。
 
+第一次使用 DeepSeek 时，请按照 [DeepSeek API Key 申请与配置](deepseek-api-setup.md)完成账号注册、Key 创建、余额检查和首次连接测试。
+
 ## 请求与响应边界
 
 所有 AI 网络请求都由后台 service worker 发起。内容脚本无法读取 API Key，也无法提供请求 URL。

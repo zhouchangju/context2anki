@@ -57,6 +57,8 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 - 点击**读取 Anki**，选择目标牌组和笔记类型，至少映射“原文”和“含义”。
 - 点击**创建 / 校验所选 Note Type**，再点击**保存设置**。
 
+使用 DeepSeek 时，请按照 [DeepSeek API Key 申请与配置](deepseek-api-setup.md)完成账号注册、Key 创建、余额检查和连接测试。
+
 默认的 `Context2Anki` 牌组和笔记类型可以通过显式操作创建。已有笔记类型只会被读取和校验，不会被改写。
 
 如果要使用 Wiktionary 的中文释义或 Azure Speech 神经语音，请先按 [Azure 服务申请与配置](azure-services-setup.md) 创建对应资源，再把 Key 和 Region 填入“词典、翻译与发音”。只想先体验查词时，可以跳过 Azure，使用有道发音。
@@ -91,7 +93,7 @@ Context2Anki 不是又一个“始终弹窗的查词插件”，而是一条从�
 
 ### 查单词需要 AI API Key 吗？
 
-不需要 AI API Key。Wiktionary 的中文翻译和 Azure Speech 发音需要用户自己配置对应的 Azure Key；短语和句子解析仍需要 AI API Key。
+不需要 AI API Key。Wiktionary 的中文翻译和 Azure Speech 发音需要用户自己配置对应的 Azure Key；短语和句子解析仍需要 AI API Key。使用 DeepSeek 时，请按照 [DeepSeek API Key 申请与配置](deepseek-api-setup.md)操作。
 
 ### 选项页读取不到 Anki
 

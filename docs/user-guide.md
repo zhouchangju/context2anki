@@ -57,6 +57,8 @@ Open the options page. The first-install page explains the same flow:
 - Click **Read Anki**, select a target deck and Note Type, then map the required original-text and meaning fields.
 - Click **Create / validate selected Note Type**, then **Save settings**.
 
+For DeepSeek account registration, API key creation, balance, and connection testing, follow [Get and configure a DeepSeek API key](deepseek-api-setup.md).
+
 The default Context2Anki deck and Note Type can be created explicitly. Existing Note Types are validated but not rewritten.
 
 To add Chinese meanings to Wiktionary or use Azure Speech neural pronunciation, follow [Azure service setup](azure-services-setup.md) to create the corresponding resource, then enter its key and region under **词典、翻译与发音**. You can skip Azure and use Youdao pronunciation for a first lookup-only test.
@@ -92,7 +94,7 @@ Click the toolbar icon on that page and confirm the `ON` badge. The toggle is pe
 
 ### Do I need an AI API key for word lookup?
 
-No. Dictionary lookup works without AI. An API key is needed for phrase/sentence analysis.
+No. Dictionary lookup works without AI. An API key is needed for phrase/sentence analysis. For DeepSeek, follow [Get and configure a DeepSeek API key](deepseek-api-setup.md).
 
 ### Why does Anki not appear in the options page?
 

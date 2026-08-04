@@ -6,6 +6,7 @@ uses [Semantic Versioning](https://semver.org/); keep pending changes under
 
 ## Unreleased
 
+- Add a verified DeepSeek API key, balance, and first-connection setup guide.
 - Clarify GitHub Release downloads and unpacked-extension installation in Chrome.
 - Add a first-install options page and a three-step setup guide.
 - Document the reading-to-memory positioning, user quick start, and Chrome Web Store release checklist.

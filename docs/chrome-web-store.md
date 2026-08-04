@@ -23,7 +23,8 @@ Before submitting, verify and document:
 3. What text and nearby context are sent to third-party dictionary and AI services.
 4. That AnkiConnect traffic is restricted to loopback addresses.
 5. That dictionary and audio providers are officially licensed for store distribution. The 2026-08-01 [dictionary distribution review](dictionary-distribution-review.md) did not clear the current Youdao and Bing consumer endpoints.
-6. That the product description does not promise full-page translation, bulk scraping, cloud Anki, or automatic background capture.
+6. That the AI-key architecture is accepted by each provider. The current DeepSeek Open Platform Terms restrict exposing API keys in browser or other client code; public documentation does not clarify the local BYOK extension case. See [DeepSeek API setup](deepseek-api-setup.md).
+7. That the product description does not promise full-page translation, bulk scraping, cloud Anki, or automatic background capture.
 
 The current page-access design does not request permanent access to every website. The packaged
 page-capture script is injected only after the user clicks the toolbar icon or the Context2Anki
@@ -165,7 +166,7 @@ The store assets use an original book, magnifying-glass, and flashcard identity.
 6. Add reviewer instructions for the explicit toolbar/context-menu activation, dictionary/AI
    configuration, and local AnkiConnect dependency. Never provide real API keys or private Anki
    data in reviewer instructions.
-7. Submit for review only after the provider-distribution and icon-rights blockers in this document
+7. Submit for review only after the provider/API-key distribution and icon-rights blockers in this document
    have been resolved. A technically valid ZIP and green repository gates do not prove those legal
    permissions.
 8. Record the uploaded version, Git commit, ZIP SHA-256, upload date, and Dashboard status. If any
