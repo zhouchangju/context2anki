@@ -25,7 +25,18 @@ function selectionOffset(range: Range, container: Element): number {
   }
 }
 
-function containerText(container: Element): string {
+function shouldSeparateUniText(previous: Text, current: Text): boolean {
+  const previousComponent = previous.parentElement?.closest('uni-text');
+  const currentComponent = current.parentElement?.closest('uni-text');
+  if (!previousComponent || !currentComponent || previousComponent === currentComponent) return false;
+  const previousText = previous.textContent ?? '';
+  const currentText = current.textContent ?? '';
+  if (!previousText || !currentText || /\s$/.test(previousText) || /^\s/.test(currentText)) return false;
+  if (/^[,.;:!?%)\]}’”]/.test(currentText)) return false;
+  return !/[([{“‘'/-]$/.test(previousText);
+}
+
+function containerText(container: Element, range: Range): { text: string; offset: number } {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement;
@@ -33,9 +44,17 @@ function containerText(container: Element): string {
       return NodeFilter.FILTER_ACCEPT;
     }
   });
-  const parts: string[] = [];
-  while (walker.nextNode()) parts.push(walker.currentNode.textContent ?? '');
-  return parts.join('');
+  let text = '';
+  let offset: number | undefined;
+  let previous: Text | undefined;
+  while (walker.nextNode()) {
+    const current = walker.currentNode as Text;
+    if (previous && shouldSeparateUniText(previous, current)) text += ' ';
+    if (current === range.startContainer) offset = text.length + range.startOffset;
+    text += current.textContent ?? '';
+    previous = current;
+  }
+  return { text, offset: offset ?? selectionOffset(range, container) };
 }
 
 function sentenceFor(text: string, offset: number, selected: string): string {
@@ -84,7 +103,8 @@ export function captureSelection(actionPoint?: { x: number; y: number }): Captur
   const rect = range.getBoundingClientRect();
   if (rect.width === 0 && rect.height === 0) return null;
   const container = blockContainer(range);
-  const context = sentenceFor(containerText(container), selectionOffset(range, container), text);
+  const containerContext = containerText(container, range);
+  const context = sentenceFor(containerContext.text, containerContext.offset, text);
   return {
     snapshot: {
       requestId: crypto.randomUUID(),
