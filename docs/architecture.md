@@ -12,6 +12,16 @@ Toolbar icon or context-menu toggle → activeTab script injection / page mode �
 
 The background worker creates the page/selection context-menu item. On the first toolbar or context-menu click for a document, Chrome's `activeTab` grant lets it inject the packaged page-capture script into that tab; later clicks toggle the already-running script. The script keeps page-capture mode in document memory, so it is absent until the user acts, starts off again after navigation, and is never stored in user settings. Only while enabled does it capture the active selection, nearby sentence, title, and URL. It renders the floating card inside a Shadow DOM root so page CSS does not affect the extension UI.
 
+The `_execute_action` command binds a global keyboard shortcut (`Ctrl+Shift+D`) to the same toolbar click, so the shortcut reuses the entire toggle path without a separate handler.
+
+## Site allowlist
+
+Allowlisted domains skip the manual toggle: `chrome.scripting.registerContentScripts` registers the same page-capture script against match patterns derived from `Settings.allowlistDomains`, so Chrome injects it on load and capture starts enabled. Domains are normalized to their registrable domain via `tldts` (`www.reddit.com` → `reddit.com`), so one entry covers all subdomains.
+
+Dynamic registration is replayed on service-worker wake-up and on every `SAVE_OPTIONS`, because an evicted worker drops its registered scripts. The right-click menu item **将本站加入白名单** adds the current tab's registrable domain; when the all-sites optional permission is already granted it writes directly, otherwise it opens the options page with the domain pre-filled for a one-click confirmation—`chrome.permissions.request` cannot run in a service worker.
+
+Because allowlisted pages are injected by the browser rather than by the toolbar-click path, the background worker also listens for `tabs.onUpdated` `complete` and sets the `ON` badge for allowlisted tabs so the toolbar reflects the enabled state.
+
 - A single English word automatically calls the selected Youdao or Bing adapter.
 - A multi-word selection shows an explicit AI trigger; only that click calls the configured AI provider.
 - The background worker owns network requests, API keys, audio retrieval, AnkiConnect calls, and settings. Content scripts never read the API key.
@@ -28,9 +38,9 @@ If Chrome reloads the extension while a page is open, the content script detects
 
 ## Modules
 
-- `src/domain/`: shared types, Zod schemas, escaping, and normalization.
-- `src/services/`: provider and storage boundaries. `ai.ts` normalizes the supported AI providers to one result contract.
-- `src/entrypoints/`: browser lifecycle and React UI.
+- `src/domain/`: shared types, Zod schemas, escaping, and normalization. `allowlist.ts` normalizes hostnames to registrable domains and converts them to match patterns.
+- `src/services/`: provider and storage boundaries. `ai.ts` normalizes the supported AI providers to one result contract. `storage.ts` persists `allowlistDomains` alongside other settings.
+- `src/entrypoints/`: browser lifecycle and React UI. `background/allowlist-scripts.ts` keeps the dynamic content-script registration in sync with the allowlist.
 
 ## Dictionary selection
 
@@ -61,3 +71,5 @@ Duplicate detection uses normalized selected text plus context when `UniqueKey` 
 ## Security boundaries
 
 Dictionary and AI requests use allowlisted HTTPS endpoints. AnkiConnect is restricted to loopback HTTP addresses. Webpage, dictionary, and model output are treated as data and escaped before insertion into Anki fields.
+
+The allowlist feature adds `http://*/*` and `https://*/*` as **optional** host permissions. They are not granted at install time; the user must explicitly approve a one-time prompt before any domain is auto-enabled. Granting them does not auto-enable capture everywhere—only domains explicitly added to the allowlist are injected. Other AI and Azure origins remain optional permissions requested from the settings page.

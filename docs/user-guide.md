@@ -74,6 +74,19 @@ Open an English webpage and click the Context2Anki toolbar icon. The badge must 
 
 The page toggle resets after navigation or refresh. This keeps capture explicit and prevents accidental lookups on every page.
 
+## Sites you read often: the allowlist
+
+If you always enable capture on certain sites (for example Reddit), add them to the allowlist so capture turns on automatically when the page loads.
+
+- **From the options page**: under **04 · 白名单网站与快捷键**, enter a registrable domain such as `reddit.com` and click **加入白名单**. The first add requests a one-time optional permission to access all sites; only allowlisted domains are auto-enabled, other sites are unaffected.
+- **From the right-click menu**: on any http(s) page, right-click and choose **Context2Anki：将本站加入白名单**. The current site's registrable domain is added directly when the optional permission is already granted; otherwise the options page opens with the domain pre-filled for a one-click confirmation.
+
+All subdomains of an allowlisted domain are covered: adding `reddit.com` also covers `www.reddit.com`, `old.reddit.com`, and so on. Manage the list—add or remove entries—from the same options section.
+
+## Keyboard shortcut
+
+Use `Ctrl+Shift+D` (Mac: `⌃+Shift+D`) to toggle page capture on the current tab. It is equivalent to clicking the toolbar icon and shows the same on/off notice. Reassign it at `chrome://extensions/shortcuts`; the options page links there and warns if no shortcut is bound.
+
 ## What is sent where
 
 | Action | Data sent | Destination |
@@ -107,3 +120,11 @@ No. Existing fields and card templates are read and validated. Only an explicit 
 ### Can I use a cloud AnkiConnect server?
 
 No. The extension intentionally accepts only loopback `127.0.0.1` or `localhost` addresses.
+
+### How does the allowlist permission work?
+
+Auto-enabling capture on load requires the extension to hold host permission for those origins. The first add requests an optional all-sites permission so that any domain you add later works without another prompt. Granting it does **not** enable capture everywhere—only domains in your allowlist are auto-injected. The permission is optional and can be revoked from `chrome://extensions` → Details.
+
+### The keyboard shortcut does nothing
+
+The default `Ctrl+Shift+D` is only auto-assigned on first install. If you loaded the extension as an unpacked package or the shortcut was taken by another extension, open `chrome://extensions/shortcuts` and assign it manually. The options page detects an unassigned shortcut and links to that page.

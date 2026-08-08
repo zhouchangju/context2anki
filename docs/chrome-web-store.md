@@ -25,13 +25,17 @@ Before submitting, verify and document:
 5. That dictionary and audio providers are officially licensed for store distribution. The 2026-08-01 [dictionary distribution review](dictionary-distribution-review.md) did not clear the current Youdao and Bing consumer endpoints.
 6. That the AI-key architecture is accepted by each provider. The current DeepSeek Open Platform Terms restrict exposing API keys in browser or other client code; public documentation does not clarify the local BYOK extension case. See [DeepSeek API setup](deepseek-api-setup.md).
 7. That the product description does not promise full-page translation, bulk scraping, cloud Anki, or automatic background capture.
+8. Why the allowlist requests optional all-sites host permissions, and that auto-injection is limited to user-added domains only.
 
-The current page-access design does not request permanent access to every website. The packaged
+The current page-access design does not request permanent access to every website at install time. The packaged
 page-capture script is injected only after the user clicks the toolbar icon or the Context2Anki
 context-menu item. `activeTab` grants temporary access to that tab, and `scripting` injects only the
 JavaScript already contained in the extension package. The fixed host permissions are limited to
 configured dictionaries, the default AI provider, and loopback AnkiConnect; other AI and Azure
-origins are optional permissions requested only when configured.
+origins are optional permissions requested only when configured. The site allowlist feature adds
+`http://*/*` and `https://*/*` as optional host permissions, granted only after an explicit user
+prompt, and used solely to auto-inject the same packaged script on domains the user has explicitly
+added to their allowlist.
 
 ## Developer Dashboard copy (Simplified Chinese)
 
@@ -65,7 +69,13 @@ storage 权限用于在 chrome.storage.local 中保存用户的扩展设置，�
 ### `contextMenus`
 
 ```text
-contextMenus 权限用于在网页右键菜单中提供“开启/关闭本页划词”入口。只有用户主动点击该菜单项或扩展工具栏按钮后，当前页面的划词交互才会开启；扩展不会在后台自动采集网页内容。
+contextMenus 权限用于在网页右键菜单中提供“开启/关闭本页划词”以及“将本站加入白名单”入口。只有用户主动点击该菜单项或扩展工具栏按钮后，当前页面的划词交互才会开启；白名单只在用户显式添加的域名上自动开启，扩展不会在后台自动采集网页内容。
+```
+
+### Optional host permissions (allowlist)
+
+```text
+http://*/* 和 https://*/* 为可选权限（optional_host_permissions），仅在用户首次将网站加入白名单时主动请求。授权后，只有用户明确添加到白名单的域名才会在打开时自动开启划词；其他网站不受影响，扩展不会在未加入白名单的网站上自动运行。用户可随时在 chrome://extensions 中撤回该权限。
 ```
 
 ### Host permissions
@@ -89,7 +99,7 @@ the extension calls dictionary, AI, translation, or speech APIs.
 ### Reviewer instructions
 
 ```text
-安装后扩展会打开设置页。网页访问默认关闭；请打开一个普通 HTTPS 英文网页，点击 Context2Anki 工具栏图标或页面右键菜单中的“开启/关闭本页划词”，看到工具栏徽章显示 ON 后再选择英文文本。选择单个英文单词会使用已配置的词典；选择短语或句子后，只有点击浮动 AI 按钮才会请求已配置的 AI 服务。AI 功能需要审核者自行配置相应服务的 API Key。写入卡片功能需要本机运行 Anki Desktop 并安装 AnkiConnect；扩展仅连接 127.0.0.1 或 localhost，不使用项目方服务器。
+安装后扩展会打开设置页。网页访问默认关闭；请打开一个普通 HTTPS 英文网页，点击 Context2Anki 工具栏图标或页面右键菜单中的“开启/关闭本页划词”，看到工具栏徽章显示 ON 后再选择英文文本。选择单个英文单词会使用已配置的词典；选择短语或句子后，只有点击浮动 AI 按钮才会请求已配置的 AI 服务。如需测试白名单自动开启功能，可在设置页 04 区块输入域名并加入白名单（首次会弹出可选权限确认框），或在网页右键选择“将本站加入白名单”；加入后刷新该网站会自动开启划词，未加入白名单的网站不受影响。AI 功能需要审核者自行配置相应服务的 API Key。写入卡片功能需要本机运行 Anki Desktop 并安装 AnkiConnect；扩展仅连接 127.0.0.1 或 localhost，不使用项目方服务器。
 ```
 
 Adapt these instructions if the shipped defaults or setup flow changes. Do not claim that an
@@ -185,8 +195,10 @@ shasum -a 256 .output/context2anki-X.Y.Z-chrome.zip
 ```
 
 For the current least-privilege design, the manifest inspection should show `activeTab` and
-`scripting`, specific provider/loopback hosts, and no `content_scripts` entry. These static checks do
-not replace the clean-profile manual smoke test.
+`scripting`, specific provider/loopback hosts, no static `content_scripts` entry, and
+`http://*/*` + `https://*/*` under `optional_host_permissions`. The allowlist's dynamic content
+script is registered at runtime via `chrome.scripting.registerContentScripts`, not declared in the
+manifest. These static checks do not replace the clean-profile manual smoke test.
 
 Official references:
 

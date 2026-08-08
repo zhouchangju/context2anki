@@ -15,7 +15,9 @@ This policy is also the public privacy policy for the Chrome Web Store listing. 
 
 ## Local storage
 
-The configured AI, Azure Translator, and Azure Speech API keys and extension settings—including the selected providers, model, Azure regions/voice, Anki deck, Note Type, and field mapping—are stored in `chrome.storage.local`, restricted to trusted extension contexts. They are not synced by Context2Anki. Removing the extension clears its Chrome-managed local storage.
+The configured AI, Azure Translator, and Azure Speech API keys and extension settings—including the selected providers, model, Azure regions/voice, Anki deck, Note Type, field mapping, and the site allowlist—are stored in `chrome.storage.local`, restricted to trusted extension contexts. They are not synced by Context2Anki. Removing the extension clears its Chrome-managed local storage.
+
+The site allowlist is a user-managed list of registrable domains stored in local settings. It does not send browsing history anywhere; it only tells the extension which domains should auto-enable page capture. The optional all-sites host permission that enables this feature is requested explicitly and can be revoked from `chrome://extensions`.
 
 The WXT development profile under `.wxt/chrome-data` may contain normal browser state. It is ignored by Git and must never be committed or attached to an issue.
 

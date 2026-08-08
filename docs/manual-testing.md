@@ -35,6 +35,21 @@ Provider setup and permission behavior are documented in [AI provider configurat
 - Check that the card chooses the side of the selection with more vertical space.
 - With a narrow viewport, select content near the bottom edge and confirm the card opens above when that side has more room.
 
+## Site allowlist
+
+- On the options page under **04 · 白名单网站与快捷键**, enter a registrable domain (e.g. `reddit.com`) and click **加入白名单**. The first add should prompt for an optional all-sites host permission; approve it. Confirm the domain appears in the allowlist list below.
+- Open a page on that domain and refresh: capture should turn on automatically (on-page notice + `ON` badge) without clicking the toolbar icon.
+- Open a subdomain (e.g. `old.reddit.com`): it should also auto-enable, confirming the registrable-domain match covers subdomains.
+- Right-click on a non-allowlisted page and choose **Context2Anki：将本站加入白名单**. With permission already granted, the domain is added directly and the badge shows `★`. With permission not yet granted, the options page opens with the domain pre-filled for a one-click confirmation.
+- Remove a domain from the options list and reload that site; confirm capture no longer auto-enables.
+- Reload the extension from `chrome://extensions`; confirm allowlisted sites still auto-enable (dynamic script registration is replayed on service-worker wake-up).
+
+## Keyboard shortcut
+
+- Assign `Ctrl+Shift+D` at `chrome://extensions/shortcuts` if it is not bound (the options page should warn when unassigned).
+- On a page without capture enabled, press the shortcut: confirm the on-page notice and `ON` badge appear, equivalent to clicking the toolbar icon.
+- Press it again: confirm capture turns off. Confirm it works on allowlisted pages too (toggles off the auto-enabled state).
+
 ## Anki flow
 
 - Reopen options and confirm the saved deck, Note Type, and field mappings are retained.

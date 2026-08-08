@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/); keep pending changes under
 
 ## Unreleased
 
+- Add a site allowlist: whitelisted domains auto-enable page capture on load, so frequently read sites (e.g. Reddit) no longer need a manual toggle each visit. Add domains from the options page or the right-click menu; the first add requests a one-time optional host permission.
+- Add a global keyboard shortcut (`Ctrl+Shift+D` / `⌘+Shift+D` on Mac) to toggle page capture, equivalent to clicking the toolbar icon. Reassignable at `chrome://extensions/shortcuts`.
 - Add a verified DeepSeek API key, balance, and first-connection setup guide.
 - Clarify GitHub Release downloads and unpacked-extension installation in Chrome.
 - Add a first-install options page and a three-step setup guide.
