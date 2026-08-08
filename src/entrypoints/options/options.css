@@ -574,6 +574,153 @@ summary span {
   text-align: center;
 }
 
+.subsection {
+  padding-top: 18px;
+}
+
+.subsection:first-of-type {
+  padding-top: 0;
+}
+
+.subsection + .subsection {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+
+.subsection-title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.pending-allowlist {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  border: 1px solid var(--amber);
+  border-radius: 9px;
+  background: #fff8ea;
+  padding: 12px 16px;
+}
+
+.pending-allowlist strong {
+  display: block;
+  font-size: 13px;
+  color: #82561f;
+}
+
+.pending-allowlist span {
+  display: block;
+  margin-top: 2px;
+  color: #82561f;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.pending-allowlist code {
+  background: rgb(216 139 47 / 18%);
+  color: #82561f;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 45%);
+  padding: 12px 16px;
+}
+
+.shortcut-row > div {
+  display: grid;
+  gap: 3px;
+}
+
+.shortcut-row span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.shortcut-row code {
+  background: var(--green-pale);
+  color: var(--green-dark);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.shortcut-warning {
+  margin-top: 2px;
+  color: #9a3d32;
+  font-size: 11px;
+  font-weight: 600;
+  font-style: normal;
+}
+
+.allowlist-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.allowlist-add input {
+  flex: 1;
+}
+
+.allowlist-add button {
+  flex-shrink: 0;
+  min-height: 43px;
+}
+
+.allowlist-hint {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.allowlist-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.allowlist-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 55%);
+  padding: 9px 14px;
+}
+
+.allowlist-list li span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+.allowlist-list li .text-action {
+  margin: 0;
+  padding: 2px 4px;
+}
+
 .save-bar {
   position: sticky;
   bottom: 18px;

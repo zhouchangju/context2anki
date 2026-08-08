@@ -1,4 +1,5 @@
 import { isAllowedAnkiUrl } from '../domain/anki';
+import { normalizeAllowlistDomains } from '../domain/allowlist';
 import { getAiProvider, isAiProviderId } from './ai-providers';
 import { PublicError, type Settings, type SettingsPatch, type WordDictionaryId } from '../domain/types';
 
@@ -29,7 +30,8 @@ export const defaultSettings: Settings = {
     sourceUrl: 'SourceUrl',
     capturedAt: 'CapturedAt',
     uniqueKey: 'UniqueKey'
-  }
+  },
+  allowlistDomains: []
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -64,6 +66,7 @@ export async function getSettings(): Promise<Settings> {
     storedSettings.modelId.trim()
     ? storedSettings.modelId.trim()
     : getAiProvider(aiProviderId).defaultModelId;
+  const allowlistDomains = normalizeAllowlistDomains(storedSettings?.allowlistDomains);
   return {
     ...defaultSettings,
     ...storedSettings,
@@ -77,7 +80,8 @@ export async function getSettings(): Promise<Settings> {
     ankiFieldMap: {
       ...defaultSettings.ankiFieldMap,
       ...storedSettings?.ankiFieldMap
-    }
+    },
+    allowlistDomains
   };
 }
 
@@ -89,13 +93,16 @@ export async function saveSettings(patch: SettingsPatch): Promise<Settings> {
       'AnkiConnect 仅允许使用本机 http://127.0.0.1 或 http://localhost 地址。'
     );
   }
-  const { apiKey, azureTranslatorKey, azureSpeechKey, ...nonSecretPatch } = patch;
+  const { apiKey, azureTranslatorKey, azureSpeechKey, allowlistDomains, ...nonSecretPatch } = patch;
   const next = {
     ...current,
     ...Object.fromEntries(
       Object.entries(nonSecretPatch).filter(([, value]) => value !== undefined && value !== '')
     )
   } as Settings;
+  if (allowlistDomains !== undefined) {
+    next.allowlistDomains = normalizeAllowlistDomains(allowlistDomains);
+  }
   if (apiKey === null) {
     next.apiKey = '';
   } else if (apiKey !== undefined && apiKey !== '') {

@@ -26,6 +26,8 @@ export default defineConfig({
       'http://localhost/*'
     ],
     optional_host_permissions: [
+      'http://*/*',
+      'https://*/*',
       'https://api.cognitive.microsofttranslator.com/*',
       'https://*.tts.speech.microsoft.com/*',
       'https://api.openai.com/*',
@@ -38,6 +40,15 @@ export default defineConfig({
         '16': 'icon/context2anki-16.png',
         '32': 'icon/context2anki-32.png',
         '48': 'icon/context2anki-48.png'
+      }
+    },
+    commands: {
+      _execute_action: {
+        description: '开启/关闭本页划词（等效于点击工具栏图标）',
+        suggested_key: {
+          default: 'Ctrl+Shift+D',
+          mac: 'Ctrl+Shift+D'
+        }
       }
     },
     web_accessible_resources: [

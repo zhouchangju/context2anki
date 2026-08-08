@@ -88,4 +88,24 @@ describe('settings migration', () => {
     });
     expect(set).not.toHaveBeenCalled();
   });
+
+  it('defaults the allowlist to empty and normalizes saved domains', async () => {
+    stubStoredSettings({ deckName: 'Existing deck' });
+    await expect(getSettings()).resolves.toMatchObject({ allowlistDomains: [] });
+
+    const { set } = stubStoredSettings({ allowlistDomains: ['WWW.reddit.com', 'notadomain', 'reddit.com'] });
+    const settings = await getSettings();
+    expect(settings.allowlistDomains).toEqual(['reddit.com']);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('persists the normalized allowlist on save', async () => {
+    const { set } = stubStoredSettings({ allowlistDomains: [] });
+    await saveSettings({ allowlistDomains: ['old.reddit.com', 'news.ycombinator.com'] });
+    expect(set).toHaveBeenCalledWith({
+      'context2anki.settings.v1': expect.objectContaining({
+        allowlistDomains: ['reddit.com', 'ycombinator.com']
+      })
+    });
+  });
 });

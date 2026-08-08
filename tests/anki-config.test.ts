@@ -42,7 +42,8 @@ const settings: Settings = {
   ankiUrl: 'http://127.0.0.1:8765',
   deckName: 'Learning',
   modelName: 'Basic',
-  ankiFieldMap: basicMapping
+  ankiFieldMap: basicMapping,
+  allowlistDomains: []
 };
 
 const draft: CardDraft = {

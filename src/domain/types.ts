@@ -58,6 +58,7 @@ export interface Settings {
   deckName: string;
   modelName: string;
   ankiFieldMap: AnkiFieldMapping;
+  allowlistDomains: string[];
 }
 
 export type SettingsPatch = Partial<Omit<Settings, 'apiKey' | 'azureTranslatorKey' | 'azureSpeechKey'>> & {

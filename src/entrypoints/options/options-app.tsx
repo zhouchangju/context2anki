@@ -5,6 +5,7 @@ import {
   isAllowedAnkiUrl,
   validateAnkiFieldMap
 } from '../../domain/anki';
+import { allowlistOrigins, toRegistrableDomain } from '../../domain/allowlist';
 import { aiProviders, getAiProvider } from '../../services/ai-providers';
 import type {
   AiProviderId,
@@ -46,6 +47,11 @@ export function OptionsApp() {
   const [busy, setBusy] = useState<BusyAction>(null);
   const [creatingDeck, setCreatingDeck] = useState(false);
   const [creatingModel, setCreatingModel] = useState(false);
+  const [allowlistInput, setAllowlistInput] = useState('');
+  const [allowlistStatus, setAllowlistStatus] = useState<Status | null>(null);
+  const [allowlistOriginGranted, setAllowlistOriginGranted] = useState<boolean | null>(null);
+  const [shortcutAssigned, setShortcutAssigned] = useState<boolean | null>(null);
+  const [pendingAllowlistDomain, setPendingAllowlistDomain] = useState<string | null>(null);
 
   const loadSettings = () => {
     setStatus(null);
@@ -54,6 +60,21 @@ export function OptionsApp() {
         setSettings(value);
         setSavedAiProviderId(value.aiProviderId);
         setSavedModelId(value.modelId);
+        void chrome.permissions.contains({ origins: [...allowlistOrigins] }).then(setAllowlistOriginGranted);
+        // suggested_key is only auto-assigned on first install; reloading an
+        // unpacked extension does not assign it, so surface a hint when empty.
+        void chrome.commands.getAll().then(commands => {
+          const action = commands.find(command => command.name === '_execute_action');
+          setShortcutAssigned(Boolean(action?.shortcut));
+        });
+        const pendingDomain = new URLSearchParams(window.location.search).get('allowlistAdd');
+        if (pendingDomain) {
+          const normalized = toRegistrableDomain(pendingDomain);
+          if (normalized) {
+            setAllowlistInput(normalized);
+            setPendingAllowlistDomain(normalized);
+          }
+        }
       })
       .catch(error => setStatus({ tone: 'error', text: errorMessage(error, '无法读取设置。') }));
   };
@@ -270,6 +291,69 @@ export function OptionsApp() {
       setStatus({ tone: 'success', text: `已清除本机保存的 Azure ${kind === 'translator' ? 'Translator' : 'Speech'} Key。` });
     } catch (error) {
       setStatus({ tone: 'error', text: errorMessage(error, 'Azure Key 清除失败。') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const ensureAllowlistPermission = (): Promise<boolean> => {
+    // Must run synchronously off the click handler so Chrome treats it as a
+    // user gesture; do not await anything before calling request().
+    return chrome.permissions.request({ origins: [...allowlistOrigins] })
+      .then(granted => {
+        setAllowlistOriginGranted(granted);
+        if (!granted) {
+          setAllowlistStatus({ tone: 'error', text: '未授权，白名单无法在这些网站自动启用。' });
+        }
+        return granted;
+      });
+  };
+
+  const addAllowlistDomain = async () => {
+    const domain = toRegistrableDomain(allowlistInput);
+    if (!domain) {
+      setAllowlistStatus({ tone: 'error', text: '请输入有效的网站域名，例如 reddit.com。' });
+      return;
+    }
+    if (settings && settings.allowlistDomains.includes(domain)) {
+      setAllowlistStatus({ tone: 'info', text: `${domain} 已在白名单中。` });
+      setAllowlistInput('');
+      return;
+    }
+    // Request permission synchronously off the click before any other async work.
+    if (!allowlistOriginGranted) {
+      const granted = await ensureAllowlistPermission();
+      if (!granted) return;
+    }
+    setBusy('save');
+    try {
+      const next = await request<SafeSettings>({
+        type: 'SAVE_OPTIONS',
+        patch: { allowlistDomains: [...(settings?.allowlistDomains ?? []), domain] }
+      });
+      setSettings(next);
+      setAllowlistInput('');
+      setPendingAllowlistDomain(null);
+      setAllowlistStatus({ tone: 'success', text: `已将 ${domain} 加入白名单，进入该网站时会自动开启划词。` });
+    } catch (error) {
+      setAllowlistStatus({ tone: 'error', text: errorMessage(error, '加入白名单失败。') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeAllowlistDomain = async (domain: string) => {
+    if (!settings) return;
+    setBusy('save');
+    try {
+      const next = await request<SafeSettings>({
+        type: 'SAVE_OPTIONS',
+        patch: { allowlistDomains: settings.allowlistDomains.filter(item => item !== domain) }
+      });
+      setSettings(next);
+      setAllowlistStatus({ tone: 'info', text: `已将 ${domain} 从白名单移除。` });
+    } catch (error) {
+      setAllowlistStatus({ tone: 'error', text: errorMessage(error, '移除失败。') });
     } finally {
       setBusy(null);
     }
@@ -797,6 +881,118 @@ export function OptionsApp() {
         >
           {busy === 'anki-setup' ? '正在配置…' : '创建 / 校验所选 Note Type'}
         </button>
+      </section>
+
+      <section className="settings-card allowlist-card">
+        <div className="section-heading">
+          <span>04</span>
+          <div>
+            <h2>白名单网站与快捷键</h2>
+            <p>让常用的网站自动开启划词，或用快捷键一键切换。</p>
+          </div>
+        </div>
+
+        <div className="subsection">
+          <h3 className="subsection-title">快捷键</h3>
+          <div className="shortcut-row">
+            <div>
+              <span>默认 <code>Ctrl+Shift+D</code>（Mac 为 <code>⌃+Shift+D</code>），等效点击工具栏图标。可在 Chrome 快捷键设置页修改。</span>
+              {shortcutAssigned === false && (
+                <em className="shortcut-warning">快捷键尚未绑定，点右侧按钮前往设置并分配 <code>Ctrl+Shift+D</code>。</em>
+              )}
+            </div>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}
+            >
+              {shortcutAssigned === false ? '前往绑定' : '修改快捷键'}
+            </button>
+          </div>
+        </div>
+
+        <div className="subsection">
+          <h3 className="subsection-title">白名单网站</h3>
+          {allowlistOriginGranted === false && (
+            <div className="provider-note">
+              自动启用需要一次性授权扩展访问所有网站。授权后，只有白名单中的网站会自动开启，其他网站不受影响。
+            </div>
+          )}
+
+          {pendingAllowlistDomain && !settings.allowlistDomains.includes(pendingAllowlistDomain) && (
+            <div className="pending-allowlist">
+              <div>
+                <strong>来自右键菜单的添加请求</strong>
+                <span>
+                  将 <code>{pendingAllowlistDomain}</code> 加入白名单？首次会弹出授权框，确认即可。
+                </span>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void addAllowlistDomain()}
+                disabled={busy !== null}
+              >
+                {busy === 'save' ? '处理中…' : '确认加入'}
+              </button>
+            </div>
+          )}
+
+          <div className="allowlist-add">
+            <input
+              value={allowlistInput}
+              onChange={event => {
+                setAllowlistInput(event.target.value);
+                setAllowlistStatus(null);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void addAllowlistDomain();
+                }
+              }}
+              placeholder="输入域名，如 reddit.com"
+              autoComplete="off"
+            />
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void addAllowlistDomain()}
+              disabled={busy !== null || !allowlistInput.trim()}
+            >
+              {busy === 'save' ? '处理中…' : '加入白名单'}
+            </button>
+          </div>
+          <p className="allowlist-hint">输入主域名即可，所有子域名（如 www.、old.）都会自动匹配。</p>
+
+          {settings.allowlistDomains.length > 0 && (
+            <ul className="allowlist-list">
+              {settings.allowlistDomains.map(domain => (
+                <li key={domain}>
+                  <span>{domain}</span>
+                  <button
+                    type="button"
+                    className="text-action danger-action"
+                    onClick={() => void removeAllowlistDomain(domain)}
+                    disabled={busy !== null}
+                  >
+                    移除
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {settings.allowlistDomains.length === 0 && allowlistOriginGranted !== false && (
+            <p className="mapping-empty">还没有白名单网站。你也可以在任何页面右键「Context2Anki：将本站加入白名单」。</p>
+          )}
+        </div>
+
+        {allowlistStatus && (
+          <p className={`status ${allowlistStatus.tone}`} role="status">
+            {allowlistStatus.text}
+          </p>
+        )}
       </section>
 
       <div className="save-bar">

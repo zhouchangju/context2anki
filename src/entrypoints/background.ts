@@ -5,10 +5,12 @@ import { buildYoudaoAudioUrl, fetchDictionaryAudio } from '../services/audio';
 import { synthesizeAzureSpeech } from '../services/azure-speech';
 import { defineBackground } from '#imports';
 import { togglePageCapture } from './background/page-capture';
+import { syncAllowlistScripts } from './background/allowlist-scripts';
 import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
 import { cardDraftSchema, selectionSnapshotSchema } from '../domain/schemas';
 import { isAllowedAnkiUrl } from '../domain/anki';
+import { allowlistOrigins, isAllowlisted, toRegistrableDomain } from '../domain/allowlist';
 import { isEnglishWord } from '../domain/text';
 import {
   PublicError,
@@ -18,6 +20,7 @@ import {
 } from '../domain/types';
 
 const togglePageCaptureMenuId = 'toggle-page-capture';
+const addAllowlistMenuId = 'add-to-allowlist';
 
 const requestTypes = new Set<RequestMessage['type']>([
   'LOOKUP_WORD',
@@ -68,6 +71,12 @@ function isAnkiFieldMapping(value: unknown): value is AnkiFieldMapping {
   });
 }
 
+function isAllowlistDomainList(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  if (value.length > 200) return false;
+  return value.every(item => typeof item === 'string' && item.length <= 253);
+}
+
 function isAnkiSetupRequest(
   message: RequestMessage
 ): message is Extract<RequestMessage, { type: 'SETUP_ANKI' }> {
@@ -107,7 +116,8 @@ function isSettingsSaveRequest(
     'ankiUrl',
     'deckName',
     'modelName',
-    'ankiFieldMap'
+    'ankiFieldMap',
+    'allowlistDomains'
   ]);
   if (!Object.keys(patch).every(key => allowedKeys.has(key))) return false;
   if ('apiKey' in patch && patch.apiKey !== null &&
@@ -136,6 +146,7 @@ function isSettingsSaveRequest(
   if ('modelName' in patch &&
       (typeof patch.modelName !== 'string' || !patch.modelName.trim() || patch.modelName.length > 200)) return false;
   if ('ankiFieldMap' in patch && !isAnkiFieldMapping(patch.ankiFieldMap)) return false;
+  if ('allowlistDomains' in patch && !isAllowlistDomainList(patch.allowlistDomains)) return false;
   return true;
 }
 
@@ -166,8 +177,69 @@ function clearPageCaptureIndicator(tabId: number): void {
   void chrome.action.setTitle({ tabId, title: 'Context2Anki' });
 }
 
+async function markAllowlistedTab(tabId: number, url: string | undefined): Promise<void> {
+  if (!url) return;
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    return;
+  }
+  const settings = await getSettings();
+  if (!isAllowlisted(hostname, settings.allowlistDomains)) return;
+  // The tab may be closed or navigated away between the onUpdated event and
+  // here. Badge is decorative, so swallow the "no tab" error silently.
+  try {
+    await chrome.action.setBadgeText({ tabId, text: 'ON' });
+    await chrome.action.setTitle({ tabId, title: 'Context2Anki：本页划词已开启（白名单）' });
+  } catch {
+    // Tab no longer exists; nothing to update.
+  }
+}
+
+async function addCurrentTabToAllowlist(tab: chrome.tabs.Tab): Promise<void> {
+  if (tab.id === undefined) return;
+  const url = tab.url ?? tab.pendingUrl;
+  if (!url) return;
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    return;
+  }
+  const domain = toRegistrableDomain(hostname);
+  if (!domain) return;
+  const settings = await getSettings();
+  if (isAllowlisted(hostname, settings.allowlistDomains)) {
+    await chrome.action.setBadgeText({ tabId: tab.id, text: '★' });
+    await chrome.action.setTitle({ tabId: tab.id, title: `Context2Anki：${domain} 已在白名单中` });
+    return;
+  }
+  // chrome.permissions.request cannot run in a service worker. When the
+  // all-sites origin has already been granted (e.g. via the options page),
+  // add the domain directly. Otherwise open the options page with the domain
+  // pre-filled so the user can complete the one-time permission grant there.
+  const alreadyGranted = await chrome.permissions.contains({ origins: [...allowlistOrigins] });
+  if (!alreadyGranted) {
+    await chrome.tabs.create({
+      url: `${chrome.runtime.getURL('options.html')}?allowlistAdd=${encodeURIComponent(domain)}`
+    });
+    return;
+  }
+  const next = await saveSettings({ allowlistDomains: [...settings.allowlistDomains, domain] });
+  await syncAllowlistScripts(next.allowlistDomains);
+  await chrome.action.setBadgeText({ tabId: tab.id, text: '★' });
+  await chrome.action.setTitle({
+    tabId: tab.id,
+    title: `Context2Anki：已将 ${domain} 加入白名单，刷新页面后自动开启`
+  });
+}
+
 export default defineBackground(() => {
   void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+  // Service workers are evicted on idle, which drops dynamically registered
+  // content scripts. Re-sync on every wake-up so allowlisted sites stay covered.
+  void syncAllowlistScripts();
 
   chrome.runtime.onInstalled.addListener(details => {
     void chrome.contextMenus.removeAll().then(() => {
@@ -177,7 +249,14 @@ export default defineBackground(() => {
         contexts: ['page', 'selection'],
         documentUrlPatterns: ['http://*/*', 'https://*/*']
       });
+      chrome.contextMenus.create({
+        id: addAllowlistMenuId,
+        title: 'Context2Anki：将本站加入白名单',
+        contexts: ['page'],
+        documentUrlPatterns: ['http://*/*', 'https://*/*']
+      });
     });
+    void syncAllowlistScripts();
     if (details.reason === 'install') void chrome.runtime.openOptionsPage();
   });
 
@@ -191,10 +270,15 @@ export default defineBackground(() => {
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === togglePageCaptureMenuId) onPageCaptureToggle(tab);
+    else if (info.menuItemId === addAllowlistMenuId && tab) void addCurrentTabToAllowlist(tab);
   });
   chrome.action.onClicked.addListener(onPageCaptureToggle);
-  chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.status === 'loading') clearPageCaptureIndicator(tabId);
+    // Allowlisted pages are auto-injected by registerContentScripts, so the
+    // badge is never set by the normal toggle path. Sync it here once the
+    // page finishes loading so the toolbar reflects the enabled state.
+    if (changeInfo.status === 'complete') void markAllowlistedTab(tabId, tab.url);
   });
 
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
@@ -261,6 +345,7 @@ export default defineBackground(() => {
               ...message.patch,
               modelId: message.patch.modelId?.trim()
             });
+            await syncAllowlistScripts(settings.allowlistDomains);
             sendResponse({ ok: true, data: withoutSecret(settings) });
             return;
           }
