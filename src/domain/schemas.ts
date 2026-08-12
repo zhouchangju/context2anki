@@ -11,8 +11,13 @@ export const selectionSnapshotSchema = z.object({
   context: z.string().min(1).max(20_000),
   pageTitle: z.string().max(1000),
   pageUrl: z.string().max(20_000),
-  isWord: z.boolean()
-}).strict();
+  isWord: z.boolean(),
+  contextSelectionStart: z.number().int().nonnegative().optional(),
+  contextSelectionEnd: z.number().int().nonnegative().optional()
+}).strict().refine(
+  value => (value.contextSelectionStart === undefined) === (value.contextSelectionEnd === undefined),
+  { message: 'Context selection offsets must be provided together.' }
+);
 
 const richTextRunSchema = z.object({
   text: z.string().min(1).max(10_000),
@@ -36,7 +41,12 @@ export const cardDraftSchema = z.object({
   formattedNotes: richTextDocumentSchema.optional(),
   context: z.string().max(20_000),
   pageTitle: z.string().max(1000),
-  pageUrl: z.string().max(20_000)
-}).strict();
+  pageUrl: z.string().max(20_000),
+  contextSelectionStart: z.number().int().nonnegative().optional(),
+  contextSelectionEnd: z.number().int().nonnegative().optional()
+}).strict().refine(
+  value => (value.contextSelectionStart === undefined) === (value.contextSelectionEnd === undefined),
+  { message: 'Context selection offsets must be provided together.' }
+);
 
 export type AiAnalysis = z.infer<typeof aiAnalysisSchema>;

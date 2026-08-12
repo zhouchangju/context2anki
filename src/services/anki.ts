@@ -1,5 +1,5 @@
 import { isAllowedAnkiUrl, validateAnkiFieldMap } from '../domain/anki';
-import { normalizeForKey, sha256, toAnkiHtml, toAnkiRichHtml } from '../domain/text';
+import { normalizeForKey, sha256, toAnkiContextHtml, toAnkiHtml, toAnkiRichHtml } from '../domain/text';
 import {
   PublicError,
   type AddToAnkiResult,
@@ -282,7 +282,12 @@ export async function addToAnki(draft: CardDraft, settings: Settings): Promise<A
         audio,
         meaning: draft.formattedMeaning?.length ? toAnkiRichHtml(draft.formattedMeaning) : toAnkiHtml(draft.meaning),
         notes: draft.formattedNotes?.length ? toAnkiRichHtml(draft.formattedNotes) : toAnkiHtml(draft.notes.join('\n')),
-        context: toAnkiHtml(context),
+        context: toAnkiContextHtml(
+          context,
+          draft.text,
+          draft.contextSelectionStart,
+          draft.contextSelectionEnd
+        ),
         sourceTitle: toAnkiHtml(draft.pageTitle),
         sourceUrl: toAnkiHtml(draft.pageUrl),
         capturedAt,

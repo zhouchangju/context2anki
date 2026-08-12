@@ -9,7 +9,9 @@ describe('runtime message payloads', () => {
       context: 'Read this in context.',
       pageTitle: 'Example',
       pageUrl: 'https://example.com',
-      isWord: true
+      isWord: true,
+      contextSelectionStart: 13,
+      contextSelectionEnd: 20
     }).success).toBe(true);
     expect(selectionSnapshotSchema.safeParse({
       requestId: 'request-1',
@@ -26,6 +28,23 @@ describe('runtime message payloads', () => {
       pageTitle: '',
       pageUrl: '',
       isWord: 'yes'
+    }).success).toBe(false);
+  });
+
+  it('rejects invalid context selection offsets', () => {
+    const selection = {
+      requestId: 'request-1',
+      text: 'context',
+      context: 'Read this in context.',
+      pageTitle: 'Example',
+      pageUrl: 'https://example.com',
+      isWord: true
+    };
+
+    expect(selectionSnapshotSchema.safeParse({
+      ...selection,
+      contextSelectionStart: -1,
+      contextSelectionEnd: 6
     }).success).toBe(false);
   });
 

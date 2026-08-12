@@ -1,4 +1,4 @@
-import { normalizeSelectedText } from '../../domain/text';
+import { isEnglishWord, normalizeSelectedText } from '../../domain/text';
 import type { SelectionSnapshot } from '../../domain/types';
 
 const ignoredTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
@@ -36,7 +36,7 @@ function shouldSeparateUniText(previous: Text, current: Text): boolean {
   return !/[([{“‘'/-]$/.test(previousText);
 }
 
-function containerText(container: Element, range: Range): { text: string; offset: number } {
+function containerText(container: Element, range: Range): { text: string; start: number; end: number } {
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       const parent = node.parentElement;
@@ -45,37 +45,88 @@ function containerText(container: Element, range: Range): { text: string; offset
     }
   });
   let text = '';
-  let offset: number | undefined;
+  let start: number | undefined;
+  let end: number | undefined;
   let previous: Text | undefined;
   while (walker.nextNode()) {
     const current = walker.currentNode as Text;
     if (previous && shouldSeparateUniText(previous, current)) text += ' ';
-    if (current === range.startContainer) offset = text.length + range.startOffset;
+    if (current === range.startContainer) start = text.length + range.startOffset;
+    if (current === range.endContainer) end = text.length + range.endOffset;
     text += current.textContent ?? '';
     previous = current;
   }
-  return { text, offset: offset ?? selectionOffset(range, container) };
+  const fallbackStart = selectionOffset(range, container);
+  return {
+    text,
+    start: start ?? fallbackStart,
+    end: end ?? fallbackStart + range.toString().length
+  };
 }
 
-function sentenceFor(text: string, offset: number, selected: string): string {
-  if (!text) return selected;
+interface ContextSlice {
+  text: string;
+  selectionStart?: number;
+  selectionEnd?: number;
+}
+
+function normalizeContextSlice(text: string, start: number, end: number): ContextSlice {
+  const startMarker = '\uE000';
+  const endMarker = '\uE001';
+  const rawSelection = text.slice(start, end);
+  const leadingTrim = rawSelection.match(/^[\s“”"'‘’]+/)?.[0].length ?? 0;
+  const trailingTrim = rawSelection.match(/[\s“”"'‘’]+$/)?.[0].length ?? 0;
+  const normalizedStart = start + leadingTrim;
+  const normalizedEnd = Math.max(normalizedStart, end - trailingTrim);
+  const marked = normalizeSelectedText(
+    `${text.slice(0, normalizedStart)}${startMarker}${text.slice(normalizedStart, normalizedEnd)}${endMarker}${text.slice(normalizedEnd)}`
+  );
+  const selectionStart = marked.indexOf(startMarker);
+  const selectionEndWithMarker = marked.indexOf(endMarker);
+  if (selectionStart < 0 || selectionEndWithMarker < selectionStart) {
+    return { text: normalizeSelectedText(text) };
+  }
+  return {
+    text: marked.replace(startMarker, '').replace(endMarker, ''),
+    selectionStart,
+    selectionEnd: selectionEndWithMarker - 1
+  };
+}
+
+function sentenceFor(text: string, start: number, end: number, selected: string): ContextSlice {
+  if (!text) return { text: selected, selectionStart: 0, selectionEnd: selected.length };
   const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
   for (const segment of segmenter.segment(text)) {
-    if (offset >= segment.index && offset <= segment.index + segment.segment.length) {
-      const sentence = normalizeSelectedText(segment.segment);
-      if (sentence.length <= maximumContextLength) return sentence;
-      const selectedIndex = sentence.indexOf(selected);
-      const center = selectedIndex >= 0 ? selectedIndex + selected.length / 2 : 0;
-      const start = Math.min(
-        Math.max(0, Math.floor(center - maximumContextLength / 2)),
-        sentence.length - maximumContextLength
+    if (start >= segment.index && end <= segment.index + segment.segment.length) {
+      const sentence = normalizeContextSlice(
+        segment.segment,
+        start - segment.index,
+        end - segment.index
       );
-      return sentence.slice(start, start + maximumContextLength).trim();
+      if (sentence.text.length <= maximumContextLength) return sentence;
+      const center = sentence.selectionStart === undefined
+        ? 0
+        : sentence.selectionStart + selected.length / 2;
+      const sliceStart = Math.min(
+        Math.max(0, Math.floor(center - maximumContextLength / 2)),
+        sentence.text.length - maximumContextLength
+      );
+      const sliced = sentence.text.slice(sliceStart, sliceStart + maximumContextLength).trim();
+      const trimStart = sentence.text.slice(sliceStart, sliceStart + maximumContextLength).indexOf(sliced);
+      const adjustedStart = sentence.selectionStart === undefined ? undefined : sentence.selectionStart - sliceStart - trimStart;
+      const adjustedEnd = sentence.selectionEnd === undefined ? undefined : sentence.selectionEnd - sliceStart - trimStart;
+      return adjustedStart !== undefined && adjustedEnd !== undefined && adjustedStart >= 0 && adjustedEnd <= sliced.length
+        ? { text: sliced, selectionStart: adjustedStart, selectionEnd: adjustedEnd }
+        : { text: sliced };
     }
   }
-  const index = text.indexOf(selected);
-  const center = index >= 0 ? index : offset;
-  return normalizeSelectedText(text.slice(Math.max(0, center - 240), Math.min(text.length, center + selected.length + 240)));
+  const sliceStart = Math.max(0, start - 240);
+  const sliceEnd = Math.min(text.length, end + 240);
+  return normalizeContextSlice(
+    text.slice(sliceStart, sliceEnd),
+    start - sliceStart,
+    end - sliceStart
+  );
 }
 
 export interface CapturedSelection {
@@ -104,15 +155,17 @@ export function captureSelection(actionPoint?: { x: number; y: number }): Captur
   if (rect.width === 0 && rect.height === 0) return null;
   const container = blockContainer(range);
   const containerContext = containerText(container, range);
-  const context = sentenceFor(containerContext.text, containerContext.offset, text);
+  const context = sentenceFor(containerContext.text, containerContext.start, containerContext.end, text);
   return {
     snapshot: {
       requestId: crypto.randomUUID(),
       text,
-      context: context || text,
+      context: context.text || text,
       pageTitle: document.title.slice(0, 1000),
       pageUrl: location.href.slice(0, 20_000),
-      isWord: /^[A-Za-z]+(?:['’][A-Za-z]+|-[A-Za-z]+)*$/.test(text)
+      isWord: isEnglishWord(text),
+      contextSelectionStart: context.selectionStart,
+      contextSelectionEnd: context.selectionEnd
     },
     rect,
     actionPoint: actionPoint && Number.isFinite(actionPoint.x) && Number.isFinite(actionPoint.y)

@@ -10,6 +10,8 @@ export interface SelectionSnapshot {
   pageTitle: string;
   pageUrl: string;
   isWord: boolean;
+  contextSelectionStart?: number;
+  contextSelectionEnd?: number;
 }
 
 export interface LookupResult {
@@ -36,6 +38,8 @@ export interface CardDraft extends LookupResult {
   context: string;
   pageTitle: string;
   pageUrl: string;
+  contextSelectionStart?: number;
+  contextSelectionEnd?: number;
   formattedMeaning?: RichTextRun[];
   formattedNotes?: RichTextRun[];
 }

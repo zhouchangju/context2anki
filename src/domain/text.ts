@@ -28,6 +28,27 @@ export function toAnkiHtml(value: string): string {
   return escapeHtml(value).replace(/\n/g, '<br>');
 }
 
+const maximumBoldPhraseLength = 30;
+
+export function toAnkiContextHtml(
+  context: string,
+  selectedText: string,
+  selectionStart?: number,
+  selectionEnd?: number
+): string {
+  const plainHtml = toAnkiHtml(context);
+  const eligible = isEnglishWord(selectedText) || selectedText.length <= maximumBoldPhraseLength;
+  if (!eligible || selectionStart === undefined || selectionEnd === undefined) return plainHtml;
+  if (selectionStart < 0 || selectionEnd <= selectionStart || selectionEnd > context.length) return plainHtml;
+  if (context.slice(selectionStart, selectionEnd) !== selectedText) return plainHtml;
+  if (isEnglishWord(selectedText)) {
+    const previous = context[selectionStart - 1] ?? '';
+    const next = context[selectionEnd] ?? '';
+    if (/[A-Za-z'’-]/.test(previous) || /[A-Za-z'’-]/.test(next)) return plainHtml;
+  }
+  return `${toAnkiHtml(context.slice(0, selectionStart))}<strong>${toAnkiHtml(selectedText)}</strong>${toAnkiHtml(context.slice(selectionEnd))}`;
+}
+
 const richTextColors = {
   red: '#b42318',
   amber: '#b54708',

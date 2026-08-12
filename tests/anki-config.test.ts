@@ -283,4 +283,44 @@ describe('custom Anki note writing', () => {
       note: { fields: { Back: '&lt;重点&gt;' } }
     });
   });
+
+  it('bolds only the selected occurrence in the mapped context field', async () => {
+    const contextSettings = {
+      ...settings,
+      ankiFieldMap: { ...basicMapping, context: 'Example' }
+    };
+    const repeatedDraft: CardDraft = {
+      ...draft,
+      text: 'context',
+      context: 'context before context after',
+      contextSelectionStart: 15,
+      contextSelectionEnd: 22
+    };
+    const { calls } = mockAnki(call => call.action === 'addNote' ? 42 : []);
+
+    await addToAnki(repeatedDraft, contextSettings);
+
+    const addNote = calls.find(call => call.action === 'addNote');
+    expect(addNote?.params).toMatchObject({
+      note: { fields: { Example: 'context before <strong>context</strong> after' } }
+    });
+  });
+
+  it('keeps the mapped context empty when it equals the selected text', async () => {
+    const contextSettings = {
+      ...settings,
+      ankiFieldMap: { ...basicMapping, context: 'Example' }
+    };
+    const { calls } = mockAnki(call => call.action === 'addNote' ? 42 : []);
+
+    await addToAnki({
+      ...draft,
+      context: draft.text,
+      contextSelectionStart: 0,
+      contextSelectionEnd: draft.text.length
+    }, contextSettings);
+
+    const addNote = calls.find(call => call.action === 'addNote');
+    expect(addNote?.params).toMatchObject({ note: { fields: { Example: '' } } });
+  });
 });

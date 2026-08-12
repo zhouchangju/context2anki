@@ -411,6 +411,8 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
       formattedMeaning: view.formattedMeaning.length > 0 ? view.formattedMeaning : undefined,
       formattedNotes: view.formattedNotes.length > 0 ? view.formattedNotes : undefined,
       context: selection.context,
+      contextSelectionStart: selection.contextSelectionStart,
+      contextSelectionEnd: selection.contextSelectionEnd,
       pageTitle: selection.pageTitle,
       pageUrl: selection.pageUrl
     };

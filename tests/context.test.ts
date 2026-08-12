@@ -56,4 +56,47 @@ describe('selection context', () => {
     expect(captured?.snapshot.text).toBe('performances');
     expect(captured?.snapshot.context).toBe('performances matter.');
   });
+
+  it('records the exact selected occurrence in repeated context text', () => {
+    document.body.innerHTML = '<p>word and word and word.</p>';
+    const text = document.querySelector('p')?.firstChild;
+    expect(text).toBeInstanceOf(Text);
+    selectText(text as Text, 9, 13);
+
+    const captured = captureSelection({ x: 120, y: 40 });
+
+    expect(captured?.snapshot.context).toBe('word and word and word.');
+    expect(captured?.snapshot.contextSelectionStart).toBe(9);
+    expect(captured?.snapshot.contextSelectionEnd).toBe(13);
+  });
+
+  it('keeps offsets aligned when selection normalization removes quotes', () => {
+    document.body.innerHTML = '<p>Read “word” here.</p>';
+    const text = document.querySelector('p')?.firstChild;
+    expect(text).toBeInstanceOf(Text);
+    selectText(text as Text, 5, 11);
+
+    const captured = captureSelection({ x: 120, y: 40 });
+
+    expect(captured?.snapshot.text).toBe('word');
+    expect(captured?.snapshot.context).toBe('Read “word” here.');
+    expect(captured?.snapshot.context.slice(
+      captured.snapshot.contextSelectionStart,
+      captured.snapshot.contextSelectionEnd
+    )).toBe('word');
+  });
+
+  it('uses actual offsets when a selection crosses sentence segments', () => {
+    document.body.innerHTML = '<p>repeat first. repeat second.</p>';
+    const text = document.querySelector('p')?.firstChild;
+    expect(text).toBeInstanceOf(Text);
+    selectText(text as Text, 6, 20);
+
+    const captured = captureSelection({ x: 120, y: 40 });
+
+    expect(captured?.snapshot.context.slice(
+      captured.snapshot.contextSelectionStart,
+      captured.snapshot.contextSelectionEnd
+    )).toBe('first. repeat');
+  });
 });
