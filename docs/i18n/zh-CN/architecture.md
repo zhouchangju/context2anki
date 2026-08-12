@@ -60,4 +60,4 @@ Context2Anki 是一个基于 Manifest V3 的 Chrome 扩展，使用 WXT、React�
 
 ## 安全边界
 
-词典与 AI 请求使用经白名单放行的 HTTPS 端点。AnkiConnect 被限制为本机回环 HTTP 地址。网页、词典和模型输出都被视为数据，在写入 Anki 字段前会被转义。
+词典与 AI 请求使用经白名单放行的 HTTPS 端点。AnkiConnect 被限制为本机回环 HTTP 地址。网页、词典和模型输出都被视为数据，在写入 Anki 字段前会被转义。用户在含义和学习提示中添加的强调样式，只会以结构化的加粗、颜色和字号白名单跨越后台边界；任意 HTML 和 CSS 都不会被接受。

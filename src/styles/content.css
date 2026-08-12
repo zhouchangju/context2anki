@@ -31,7 +31,17 @@ button:disabled { cursor: default; opacity: .72; }
 .c2a-analyze-trigger .c2a-spinner { color: #475467; border-color: #d0d5dd; border-top-color: currentColor; }
 .c2a-field { display: grid; gap: 4px; margin-top: 10px; color: #344054; font-size: 12px; font-weight: 750; }
 .c2a-sentence-meaning { margin-top: 4px; }
-textarea { width: 100%; resize: vertical; min-height: 40px; overflow-y: hidden; border: 1px solid #d0d5dd; border-radius: 7px; padding: 7px 8px; color: #182230; background: #fff; font: 13px/1.42 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.c2a-editor-shell { overflow: hidden; border: 1px solid #d0d5dd; border-radius: 7px; background: #fff; }
+.c2a-format-toolbar { display: flex; align-items: center; gap: 2px; padding: 3px 4px; border-bottom: 1px solid #eaecf0; background: #f9fafb; }
+.c2a-format-button { min-width: 24px; min-height: 24px; padding: 3px 5px; border-radius: 4px; background: transparent; color: #475467; font-size: 11px; }
+.c2a-format-button:hover:not(:disabled) { background: #eaecf0; color: #182230; }
+.c2a-format-button.is-bold { font-weight: 850; }
+.c2a-format-button.is-red { color: #b42318; }
+.c2a-format-button.is-amber { color: #b54708; }
+.c2a-format-button.is-blue { color: #175cd3; }
+.c2a-rich-editor { width: 100%; min-height: 40px; padding: 7px 8px; outline: none; color: #182230; background: #fff; font: 13px/1.42 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.c2a-rich-editor:focus { box-shadow: inset 0 0 0 1px #84ca9d; }
+.c2a-rich-editor:empty::before { color: #98a2b3; content: attr(data-placeholder); pointer-events: none; }
 .c2a-add-notes { min-height: 24px; margin-top: 7px; padding: 3px 0; color: #667085; background: transparent; font-weight: 600; }
 .c2a-add-notes:hover:not(:disabled) { color: #344054; background: transparent; }
 .c2a-context { margin: 9px 0 0; padding: 8px 9px; border-left: 3px solid #84ca9d; background: #f0fdf4; color: #475467; font-size: 12px; line-height: 1.42; overflow-wrap: anywhere; white-space: pre-wrap; }

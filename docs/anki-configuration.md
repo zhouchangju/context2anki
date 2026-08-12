@@ -112,7 +112,7 @@ When `Unique key` is not mapped, the extension still calls `addNote` but cannot 
 - The AnkiConnect address allows only `http://127.0.0.1` or `http://localhost`.
 - Deck, Note Type, and field lists are exchanged only between the local extension and AnkiConnect.
 - This Anki metadata is never sent to the dictionary or the configured AI service.
-- Webpage, dictionary, and model text is escaped before being written to Anki HTML fields.
+- Webpage, dictionary, and model text is escaped before being written to Anki HTML fields. Meaning and notes may additionally contain only the bold, color, and size marks produced by the built-in editor; arbitrary HTML and CSS are not accepted.
 - Extension settings are stored only in `chrome.storage.local`.
 
 ## FAQ

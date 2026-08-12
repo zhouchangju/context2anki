@@ -28,6 +28,29 @@ export function toAnkiHtml(value: string): string {
   return escapeHtml(value).replace(/\n/g, '<br>');
 }
 
+const richTextColors = {
+  red: '#b42318',
+  amber: '#b54708',
+  blue: '#175cd3'
+} as const;
+
+const richTextSizes = {
+  small: '0.85em',
+  large: '1.2em'
+} as const;
+
+export function toAnkiRichHtml(runs: RichTextRun[]): string {
+  return runs.map(run => {
+    let html = toAnkiHtml(run.text);
+    const styles = [
+      run.color ? `color:${richTextColors[run.color]}` : '',
+      run.size ? `font-size:${richTextSizes[run.size]}` : ''
+    ].filter(Boolean);
+    if (styles.length > 0) html = `<span style="${styles.join(';')}">${html}</span>`;
+    return run.bold ? `<strong>${html}</strong>` : html;
+  }).join('');
+}
+
 export async function sha256(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -35,3 +58,4 @@ export async function sha256(value: string): Promise<string> {
     .map(byte => byte.toString(16).padStart(2, '0'))
     .join('');
 }
+import type { RichTextRun } from './types';

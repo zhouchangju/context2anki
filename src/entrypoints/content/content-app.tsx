@@ -5,6 +5,8 @@ import type {
   LookupResult,
   PageCaptureState,
   PublicErrorCode,
+  RichTextColor,
+  RichTextRun,
   SelectionSnapshot
 } from '../../domain/types';
 import { captureSelection } from './context';
@@ -13,7 +15,7 @@ import { actionPosition } from './position';
 type View =
   | { kind: 'hidden' }
   | { kind: 'action'; selection: SelectionSnapshot; rect: DOMRect; actionPoint: { x: number; y: number } }
-  | { kind: 'panel'; selection: SelectionSnapshot; rect: DOMRect; result?: LookupResult; meaning: string; notes: string; initialLoading: boolean };
+  | { kind: 'panel'; selection: SelectionSnapshot; rect: DOMRect; result?: LookupResult; meaning: string; notes: string; formattedMeaning: RichTextRun[]; formattedNotes: RichTextRun[]; initialLoading: boolean };
 
 type PendingAction = 'ai' | 'anki' | 'audio' | null;
 
@@ -92,22 +94,128 @@ function SpeakerIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10h4l5-4v12l-5-4H4zM16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10" /></svg>;
 }
 
-function AutoSizeTextarea({
+function sameMarks(left: RichTextRun, right: RichTextRun): boolean {
+  return left.bold === right.bold && left.color === right.color && left.size === right.size;
+}
+
+function editorColor(value: string): RichTextColor | undefined {
+  const normalized = value.toLowerCase().replaceAll(' ', '');
+  if (['#b42318', 'rgb(180,35,24)'].includes(normalized)) return 'red';
+  if (['#b54708', 'rgb(181,71,8)'].includes(normalized)) return 'amber';
+  if (['#175cd3', 'rgb(23,92,211)'].includes(normalized)) return 'blue';
+  return undefined;
+}
+
+function readEditorRuns(root: HTMLElement): RichTextRun[] {
+  const runs: RichTextRun[] = [];
+  const append = (run: RichTextRun) => {
+    if (!run.text) return;
+    const previous = runs.at(-1);
+    if (previous && sameMarks(previous, run)) previous.text += run.text;
+    else runs.push(run);
+  };
+  const walk = (node: Node, marks: Omit<RichTextRun, 'text'>) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      append({ text: node.textContent ?? '', ...marks });
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+    if (node.tagName === 'BR') {
+      append({ text: '\n', ...marks });
+      return;
+    }
+    const nextMarks = { ...marks };
+    if (['B', 'STRONG'].includes(node.tagName) || /^(bold|[6-9]00)$/.test(node.style.fontWeight)) {
+      nextMarks.bold = true;
+    }
+    const color = editorColor(node.getAttribute('color') ?? node.style.color);
+    if (color) nextMarks.color = color;
+    const fontSize = node.getAttribute('size');
+    if (fontSize === '2' || node.style.fontSize === 'small') nextMarks.size = 'small';
+    if (fontSize === '4' || node.style.fontSize === 'large') nextMarks.size = 'large';
+    if (['DIV', 'P', 'LI'].includes(node.tagName) && runs.length > 0 && !runs.at(-1)?.text.endsWith('\n')) {
+      append({ text: '\n', ...marks });
+    }
+    node.childNodes.forEach(child => walk(child, nextMarks));
+  };
+  root.childNodes.forEach(node => walk(node, {}));
+  return runs;
+}
+
+function RichTextEditor({
+  label,
   value,
   onChange,
   placeholder
 }: {
+  label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, runs: RichTextRun[]) => void;
   placeholder?: string;
 }) {
-  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
+  const savedRange = useRef<Range | null>(null);
   useLayoutEffect(() => {
     if (!ref.current) return;
-    ref.current.style.height = '0px';
-    ref.current.style.height = `${ref.current.scrollHeight}px`;
+    const currentText = readEditorRuns(ref.current).map(run => run.text).join('');
+    if (currentText !== value) ref.current.textContent = value;
   }, [value]);
-  return <textarea ref={ref} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} rows={1} />;
+  const rememberSelection = () => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || !ref.current) return;
+    const range = selection.getRangeAt(0);
+    if (ref.current.contains(range.commonAncestorContainer)) savedRange.current = range.cloneRange();
+  };
+  const emitChange = () => {
+    if (!ref.current) return;
+    const runs = readEditorRuns(ref.current);
+    onChange(runs.map(run => run.text).join(''), runs);
+  };
+  const format = (command: string, commandValue?: string) => {
+    ref.current?.focus();
+    const selection = window.getSelection();
+    if (selection && savedRange.current) {
+      selection.removeAllRanges();
+      selection.addRange(savedRange.current);
+    }
+    document.execCommand(command, false, commandValue);
+    rememberSelection();
+    emitChange();
+  };
+  const toolbarButton = (ariaLabel: string, text: string, command: string, commandValue?: string, className = '') => (
+    <button
+      type="button"
+      className={`c2a-format-button ${className}`}
+      aria-label={ariaLabel}
+      title={ariaLabel}
+      onMouseDown={event => event.preventDefault()}
+      onClick={() => format(command, commandValue)}
+    >{text}</button>
+  );
+  return <div className="c2a-editor-shell">
+    <div className="c2a-format-toolbar" role="toolbar" aria-label={`${label}格式工具栏`}>
+      {toolbarButton('加粗', 'B', 'bold', undefined, 'is-bold')}
+      {toolbarButton('缩小字号', 'A−', 'fontSize', '2')}
+      {toolbarButton('放大字号', 'A+', 'fontSize', '4')}
+      {toolbarButton('红色文字', '●', 'foreColor', '#b42318', 'is-red')}
+      {toolbarButton('橙色文字', '●', 'foreColor', '#b54708', 'is-amber')}
+      {toolbarButton('蓝色文字', '●', 'foreColor', '#175cd3', 'is-blue')}
+      {toolbarButton('清除格式', '清除', 'removeFormat')}
+    </div>
+    <div
+      ref={ref}
+      className="c2a-rich-editor"
+      contentEditable
+      role="textbox"
+      aria-label={`${label}编辑器`}
+      aria-multiline="true"
+      data-placeholder={placeholder}
+      suppressContentEditableWarning
+      onInput={emitChange}
+      onMouseUp={rememberSelection}
+      onKeyUp={rememberSelection}
+    />
+  </div>;
 }
 
 export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageCaptureEnabled?: boolean }) {
@@ -143,12 +251,22 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
 
   const showResult = (selection: SelectionSnapshot, rect: DOMRect, result: LookupResult) => {
     setShowNotes(result.notes.length > 0);
-    setView({ kind: 'panel', selection, rect, result, meaning: result.meaning, notes: result.notes.join('\n'), initialLoading: false });
+    setView({
+      kind: 'panel',
+      selection,
+      rect,
+      result,
+      meaning: result.meaning,
+      notes: result.notes.join('\n'),
+      formattedMeaning: [{ text: result.meaning }],
+      formattedNotes: result.notes.length > 0 ? [{ text: result.notes.join('\n') }] : [],
+      initialLoading: false
+    });
   };
 
   const showRefreshRequired = (selection: SelectionSnapshot, rect: DOMRect) => {
     setNeedsPageRefresh(true);
-    setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
+    setView({ kind: 'panel', selection, rect, meaning: '', notes: '', formattedMeaning: [], formattedNotes: [], initialLoading: false });
     setNotice(new ExtensionContextInvalidatedError().message);
   };
 
@@ -172,7 +290,7 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
   const lookupWord = async (selection: SelectionSnapshot, rect: DOMRect) => {
     const requestId = selection.requestId;
     activeSelectionId.current = requestId;
-    setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: true });
+    setView({ kind: 'panel', selection, rect, meaning: '', notes: '', formattedMeaning: [], formattedNotes: [], initialLoading: true });
     setNotice('');
     try {
       const result = await request<LookupResult>({ type: 'LOOKUP_WORD', selection });
@@ -181,7 +299,7 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
       if (activeSelectionId.current !== requestId) return;
       if (isContextInvalidated(error)) showRefreshRequired(selection, rect);
       else {
-        setView({ kind: 'panel', selection, rect, meaning: '', notes: '', initialLoading: false });
+        setView({ kind: 'panel', selection, rect, meaning: '', notes: '', formattedMeaning: [], formattedNotes: [], initialLoading: false });
         setNotice(inlineError(error, '词典查询失败。请检查网络或代理后重试，也可使用 AI 解析。'));
       }
     }
@@ -290,6 +408,8 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
       ...result,
       meaning: view.meaning,
       notes: view.notes.split('\n').map(note => note.trim()).filter(Boolean),
+      formattedMeaning: view.formattedMeaning.length > 0 ? view.formattedMeaning : undefined,
+      formattedNotes: view.formattedNotes.length > 0 ? view.formattedNotes : undefined,
       context: selection.context,
       pageTitle: selection.pageTitle,
       pageUrl: selection.pageUrl
@@ -358,8 +478,8 @@ export function ContentApp({ initialPageCaptureEnabled = false }: { initialPageC
         </div>}
         {!selection.isWord && <p className="c2a-target-text" aria-label="选中的原文">{selection.text}</p>}
         {selection.isWord && result.pronunciation && <div className="c2a-pronunciation">/{result.pronunciation}/</div>}
-        <label className={`c2a-field ${selection.isWord ? '' : 'c2a-sentence-meaning'}`}>含义<AutoSizeTextarea value={view.meaning} onChange={meaning => updatePanel({ meaning })} /></label>
-        {showNotes ? <label className="c2a-field">学习提示<AutoSizeTextarea value={view.notes} onChange={notes => updatePanel({ notes })} placeholder="可选" /></label> : <button className="c2a-add-notes" onClick={() => setShowNotes(true)}>＋ 学习提示</button>}
+        <div className={`c2a-field ${selection.isWord ? '' : 'c2a-sentence-meaning'}`}><span>含义</span><RichTextEditor label="含义" value={view.meaning} onChange={(meaning, formattedMeaning) => updatePanel({ meaning, formattedMeaning })} /></div>
+        {showNotes ? <div className="c2a-field"><span>学习提示</span><RichTextEditor label="学习提示" value={view.notes} onChange={(notes, formattedNotes) => updatePanel({ notes, formattedNotes })} placeholder="可选" /></div> : <button className="c2a-add-notes" onClick={() => setShowNotes(true)}>＋ 学习提示</button>}
         {selection.context !== selection.text && <p className="c2a-context">{selection.context}</p>}
         {notice && <p className="c2a-notice" role="status">{notice}</p>}
       </>}

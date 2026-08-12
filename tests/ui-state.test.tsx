@@ -238,6 +238,49 @@ describe('content request lifecycle', () => {
     expect(container.textContent).toContain('陷入困境');
   });
 
+  it('sends selected emphasis as structured rich text when adding to Anki', async () => {
+    captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));
+    sendMessageMock
+      .mockResolvedValueOnce({ ok: true, data: dictionaryResult('alpha') })
+      .mockResolvedValueOnce({ ok: true, data: { status: 'added' } });
+    togglePageCapture();
+
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointerup', { clientX: 120, clientY: 40 }));
+      vi.advanceTimersByTime(80);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const editor = container.querySelector<HTMLElement>('[aria-label="含义编辑器"]');
+    expect(editor?.getAttribute('contenteditable')).toBe('true');
+    expect(container.querySelector('[aria-label="加粗"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="清除格式"]')?.textContent).toBe('清除');
+
+    act(() => {
+      if (!editor) return;
+      editor.innerHTML = '<b>alpha</b> meaning';
+      editor.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    });
+    const addButton = container.querySelector<HTMLButtonElement>('[aria-label="加入 Anki"]');
+    await act(async () => {
+      addButton?.click();
+      await Promise.resolve();
+    });
+
+    expect(sendMessageMock).toHaveBeenLastCalledWith(expect.objectContaining({
+      type: 'ADD_TO_ANKI',
+      draft: expect.objectContaining({
+        meaning: 'alpha meaning',
+        formattedMeaning: [
+          { text: 'alpha', bold: true },
+          { text: ' meaning' }
+        ]
+      })
+    }));
+  });
+
   it('closes the card and invalidates a pending lookup when page capture is disabled', async () => {
     const lookup = deferred<unknown>();
     captureSelectionMock.mockReturnValue(capturedSelection('alpha', 'request-alpha'));

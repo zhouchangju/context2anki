@@ -49,4 +49,25 @@ describe('runtime message payloads', () => {
       dictionaryId: 'unknown'
     }).success).toBe(false);
   });
+
+  it('accepts only the supported rich-text marks', () => {
+    const baseDraft = {
+      source: 'ai',
+      text: 'context',
+      meaning: '上下文',
+      notes: [],
+      context: 'Read this in context.',
+      pageTitle: 'Example',
+      pageUrl: 'https://example.com'
+    };
+
+    expect(cardDraftSchema.safeParse({
+      ...baseDraft,
+      formattedMeaning: [{ text: '上下文', bold: true, color: 'red', size: 'large' }]
+    }).success).toBe(true);
+    expect(cardDraftSchema.safeParse({
+      ...baseDraft,
+      formattedMeaning: [{ text: '上下文', color: 'url(javascript:alert(1))' }]
+    }).success).toBe(false);
+  });
 });

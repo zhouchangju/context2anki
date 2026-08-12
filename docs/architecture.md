@@ -70,6 +70,6 @@ Duplicate detection uses normalized selected text plus context when `UniqueKey` 
 
 ## Security boundaries
 
-Dictionary and AI requests use allowlisted HTTPS endpoints. AnkiConnect is restricted to loopback HTTP addresses. Webpage, dictionary, and model output are treated as data and escaped before insertion into Anki fields.
+Dictionary and AI requests use allowlisted HTTPS endpoints. AnkiConnect is restricted to loopback HTTP addresses. Webpage, dictionary, and model output are treated as data and escaped before insertion into Anki fields. User emphasis in meaning and notes crosses the background boundary only as structured, allowlisted bold, color, and size marks; arbitrary HTML and CSS are not accepted.
 
 The allowlist feature adds `http://*/*` and `https://*/*` as **optional** host permissions. They are not granted at install time; the user must explicitly approve a one-time prompt before any domain is auto-enabled. Granting them does not auto-enable capture everywhere—only domains explicitly added to the allowlist are injected. Other AI and Azure origins remain optional permissions requested from the settings page.

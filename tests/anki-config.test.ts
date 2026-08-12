@@ -237,4 +237,50 @@ describe('custom Anki note writing', () => {
     expect(calls[0]?.params.query).toMatch(/CaptureId:[a-f0-9]{64}/);
     expect(calls.map(call => call.action)).not.toContain('addNote');
   });
+
+  it('writes only allowlisted rich-text formatting to Anki fields', async () => {
+    const richSettings = {
+      ...settings,
+      ankiFieldMap: { ...basicMapping, notes: 'Extra' }
+    };
+    const richDraft: CardDraft = {
+      ...draft,
+      meaning: '重点内容',
+      notes: ['留意语气'],
+      formattedMeaning: [
+        { text: '重点', bold: true, color: 'red', size: 'large' },
+        { text: '<内容>' }
+      ],
+      formattedNotes: [{ text: '留意语气', color: 'blue', size: 'small' }]
+    };
+    const { calls } = mockAnki(call => call.action === 'addNote' ? 42 : []);
+
+    await addToAnki(richDraft, richSettings);
+
+    const addNote = calls.find(call => call.action === 'addNote');
+    expect(addNote?.params).toMatchObject({
+      note: {
+        fields: {
+          Back: '<strong><span style="color:#b42318;font-size:1.2em">重点</span></strong>&lt;内容&gt;',
+          Extra: '<span style="color:#175cd3;font-size:0.85em">留意语气</span>'
+        }
+      }
+    });
+  });
+
+  it('falls back to escaped plain text when a formatted document is empty', async () => {
+    const emptyFormattedDraft: CardDraft = {
+      ...draft,
+      meaning: '<重点>',
+      formattedMeaning: []
+    };
+    const { calls } = mockAnki(call => call.action === 'addNote' ? 42 : []);
+
+    await addToAnki(emptyFormattedDraft, settings);
+
+    const addNote = calls.find(call => call.action === 'addNote');
+    expect(addNote?.params).toMatchObject({
+      note: { fields: { Back: '&lt;重点&gt;' } }
+    });
+  });
 });

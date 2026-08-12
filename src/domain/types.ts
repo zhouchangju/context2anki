@@ -22,10 +22,22 @@ export interface LookupResult {
   notes: string[];
 }
 
+export type RichTextColor = 'red' | 'amber' | 'blue';
+export type RichTextSize = 'small' | 'large';
+
+export interface RichTextRun {
+  text: string;
+  bold?: boolean;
+  color?: RichTextColor;
+  size?: RichTextSize;
+}
+
 export interface CardDraft extends LookupResult {
   context: string;
   pageTitle: string;
   pageUrl: string;
+  formattedMeaning?: RichTextRun[];
+  formattedNotes?: RichTextRun[];
 }
 
 export interface AnkiFieldMapping {

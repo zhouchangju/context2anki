@@ -112,7 +112,7 @@ normalize(原文) + "\n" + normalize(语境)
 - AnkiConnect 地址仅允许 `http://127.0.0.1` 或 `http://localhost`。
 - 牌组、笔记类型和字段列表只在本地扩展与 AnkiConnect 之间交换。
 - 这些 Anki 元数据永远不会发送给词典或已配置的 AI 服务。
-- 网页、词典和模型文本在写入 Anki HTML 字段前都会被转义。
+- 网页、词典和模型文本在写入 Anki HTML 字段前都会被转义。含义和学习提示可以额外包含内置编辑器生成的加粗、颜色和字号标记；任意 HTML 和 CSS 都不会被接受。
 - 扩展设置仅存储在 `chrome.storage.local`。
 
 ## 常见问题

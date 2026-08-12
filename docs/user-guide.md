@@ -69,7 +69,7 @@ Open an English webpage and click the Context2Anki toolbar icon. The badge must 
 
 - Select one English word: the dictionary card opens automatically.
 - Select a phrase or sentence: click the Context2Anki AI trigger to analyze it.
-- Edit the meaning or learning notes if needed.
+- Edit the meaning or learning notes if needed. Select text to make it bold, change its size or color, or clear formatting before saving.
 - Click `+` to save the card to Anki.
 
 The page toggle resets after navigation or refresh. This keeps capture explicit and prevents accidental lookups on every page.
