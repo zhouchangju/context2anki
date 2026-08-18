@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { togglePageCapture } from '../src/entrypoints/background/page-capture';
+import {
+  clearPageCaptureIndicator,
+  togglePageCapture
+} from '../src/entrypoints/background/page-capture';
 
 describe('page capture injection', () => {
   afterEach(() => {
@@ -43,5 +46,17 @@ describe('page capture injection', () => {
     });
 
     await expect(togglePageCapture(7)).rejects.toThrow('Page capture script did not start');
+  });
+
+  it('ignores action errors when a tab closes during indicator cleanup', async () => {
+    const setBadgeText = vi.fn().mockRejectedValue(new Error('No tab with id: 7.'));
+    const setTitle = vi.fn().mockRejectedValue(new Error('No tab with id: 7.'));
+    vi.stubGlobal('chrome', {
+      action: { setBadgeText, setTitle }
+    });
+
+    await expect(clearPageCaptureIndicator(7)).resolves.toBeUndefined();
+    expect(setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: '' });
+    expect(setTitle).toHaveBeenCalledWith({ tabId: 7, title: 'Context2Anki' });
   });
 });

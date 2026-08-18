@@ -4,7 +4,7 @@ import { getAiProvider, isAiProviderId } from '../services/ai-providers';
 import { buildYoudaoAudioUrl, fetchDictionaryAudio } from '../services/audio';
 import { synthesizeAzureSpeech } from '../services/azure-speech';
 import { defineBackground } from '#imports';
-import { togglePageCapture } from './background/page-capture';
+import { clearPageCaptureIndicator, togglePageCapture } from './background/page-capture';
 import { syncAllowlistScripts } from './background/allowlist-scripts';
 import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
@@ -172,11 +172,6 @@ async function updatePageCapture(tabId: number): Promise<void> {
   });
 }
 
-function clearPageCaptureIndicator(tabId: number): void {
-  void chrome.action.setBadgeText({ tabId, text: '' });
-  void chrome.action.setTitle({ tabId, title: 'Context2Anki' });
-}
-
 async function markAllowlistedTab(tabId: number, url: string | undefined): Promise<void> {
   if (!url) return;
   let hostname: string;
@@ -264,7 +259,7 @@ export default defineBackground(() => {
     if (tab?.id === undefined) return;
     const tabId = tab.id;
     void updatePageCapture(tabId).catch(() => {
-      clearPageCaptureIndicator(tabId);
+      void clearPageCaptureIndicator(tabId);
     });
   };
 
@@ -274,7 +269,7 @@ export default defineBackground(() => {
   });
   chrome.action.onClicked.addListener(onPageCaptureToggle);
   chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (changeInfo.status === 'loading') clearPageCaptureIndicator(tabId);
+    if (changeInfo.status === 'loading') void clearPageCaptureIndicator(tabId);
     // Allowlisted pages are auto-injected by registerContentScripts, so the
     // badge is never set by the normal toggle path. Sync it here once the
     // page finishes loading so the toolbar reflects the enabled state.

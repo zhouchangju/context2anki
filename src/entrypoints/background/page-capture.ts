@@ -24,3 +24,12 @@ export async function togglePageCapture(tabId: number): Promise<PageCaptureState
     return state;
   }
 }
+
+export async function clearPageCaptureIndicator(tabId: number): Promise<void> {
+  // The tab may disappear while Chrome is dispatching an update event. The
+  // indicator is decorative, so a stale tab must not reject in the background.
+  await Promise.allSettled([
+    chrome.action.setBadgeText({ tabId, text: '' }),
+    chrome.action.setTitle({ tabId, title: 'Context2Anki' })
+  ]);
+}
