@@ -5,7 +5,7 @@ import {
   isAllowedAnkiUrl,
   validateAnkiFieldMap
 } from '../../domain/anki';
-import { allowlistOrigins, toRegistrableDomain } from '../../domain/allowlist';
+import { allowlistOrigins, toAllowlistHost } from '../../domain/allowlist';
 import { aiProviders, getAiProvider } from '../../services/ai-providers';
 import type {
   AiProviderId,
@@ -69,7 +69,7 @@ export function OptionsApp() {
         });
         const pendingDomain = new URLSearchParams(window.location.search).get('allowlistAdd');
         if (pendingDomain) {
-          const normalized = toRegistrableDomain(pendingDomain);
+          const normalized = toAllowlistHost(pendingDomain);
           if (normalized) {
             setAllowlistInput(normalized);
             setPendingAllowlistDomain(normalized);
@@ -310,9 +310,9 @@ export function OptionsApp() {
   };
 
   const addAllowlistDomain = async () => {
-    const domain = toRegistrableDomain(allowlistInput);
+    const domain = toAllowlistHost(allowlistInput);
     if (!domain) {
-      setAllowlistStatus({ tone: 'error', text: '请输入有效的网站域名，例如 reddit.com。' });
+      setAllowlistStatus({ tone: 'error', text: '请输入有效的网站域名，例如 reddit.com，或本机地址如 localhost。' });
       return;
     }
     if (settings && settings.allowlistDomains.includes(domain)) {
@@ -963,7 +963,7 @@ export function OptionsApp() {
               {busy === 'save' ? '处理中…' : '加入白名单'}
             </button>
           </div>
-          <p className="allowlist-hint">输入主域名即可，所有子域名（如 www.、old.）都会自动匹配。</p>
+          <p className="allowlist-hint">输入主域名即可，所有子域名（如 www.、old.）都会自动匹配；本机地址（localhost、127.0.0.1）按精确主机匹配，适合本地 Web 应用。</p>
 
           {settings.allowlistDomains.length > 0 && (
             <ul className="allowlist-list">

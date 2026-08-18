@@ -11,22 +11,29 @@ const MAX_DOMAINS = 200;
 export const allowlistOrigins = ['http://*/*', 'https://*/*'] as const;
 const MAX_DOMAIN_LENGTH = 253;
 const hostnamePattern = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+// Loopback hosts are allowlistable as exact matches: `localhost` and the IPv4
+// loopback block (practically `127.0.0.1`), so local web apps such as a dev
+// server on http://127.0.0.1:3080 can auto-enable page capture like public sites.
+const loopbackHostPattern = /^(?:localhost|127(?:\.\d{1,3}){3})$/;
 
 /**
- * Normalize an arbitrary hostname (or raw input) to its registrable domain.
- * `www.reddit.com` / `old.reddit.com` → `reddit.com`; `example.co.uk` → `example.co.uk`.
- * Returns `null` when the input is not a usable public hostname.
+ * Normalize an arbitrary hostname (or raw input) to an allowlist host: a public
+ * hostname collapses to its registrable domain (`www.reddit.com` → `reddit.com`,
+ * matched together with all subdomains), while a loopback host is kept verbatim
+ * (`localhost`, `127.0.0.1`, matched exactly). Returns `null` when the input is
+ * not a usable allowlist host.
  */
-export function toRegistrableDomain(hostname: string): string | null {
+export function toAllowlistHost(hostname: string): string | null {
   if (typeof hostname !== 'string') return null;
   const trimmed = hostname.trim().toLowerCase();
   if (!trimmed) return null;
   // Accept full URLs handed in by mistake by extracting the host first.
   const host = trimmed.includes('://') ? safeHostname(trimmed) : trimmed;
   if (!host) return null;
+  if (loopbackHostPattern.test(host)) return host;
+  // Other single-label hosts are rejected by hostnamePattern; getDomain would
+  // also return null for them, but the regex keeps non-loopback IP literals out.
   if (!hostnamePattern.test(host)) return null;
-  // localhost / single-label hosts are rejected by hostnamePattern; getDomain
-  // would also return null for them, but the regex keeps IP literals out too.
   const domain = getDomain(host, { validHosts: [] });
   return domain || null;
 }
@@ -40,39 +47,41 @@ function safeHostname(url: string): string | null {
 }
 
 /**
- * Convert registrable domains into Chrome match patterns covering http(s)
- * and all subdomains, e.g. `['reddit.com']` → `['*://*.reddit.com/*']`.
+ * Convert allowlist hosts into Chrome match patterns: registrable domains cover
+ * http(s) and all subdomains (`['reddit.com']` → `['*://*.reddit.com/*']`),
+ * while loopback hosts match exactly (`['localhost']` → `['*://localhost/*']`).
  */
 export function toMatchPatterns(domains: string[]): string[] {
   return domains
-    .map(domain => toRegistrableDomain(domain))
+    .map(domain => toAllowlistHost(domain))
     .filter((domain): domain is string => Boolean(domain))
-    .map(domain => `*://*.${domain}/*`);
+    .map(domain => loopbackHostPattern.test(domain) ? `*://${domain}/*` : `*://*.${domain}/*`);
 }
 
 /**
- * True when `hostname` belongs to any of the allowlisted registrable domains
- * (or one of their subdomains).
+ * True when `hostname` belongs to any allowlisted host: the registrable domain
+ * or one of its subdomains for public entries, or the exact loopback host for
+ * loopback entries.
  */
 export function isAllowlisted(hostname: string, domains: string[]): boolean {
-  const target = toRegistrableDomain(hostname);
+  const target = toAllowlistHost(hostname);
   if (!target) return false;
   return domains.some(domain => {
-    const normalized = toRegistrableDomain(domain);
+    const normalized = toAllowlistHost(domain);
     return normalized !== null && normalized === target;
   });
 }
 
 /**
- * Validate and dedupe a candidate domain list coming from untrusted input.
- * Returns a normalized list of registrable domains (lowercase, unique).
+ * Validate and dedupe a candidate host list coming from untrusted input.
+ * Returns a normalized list of allowlist hosts (lowercase, unique).
  */
 export function normalizeAllowlistDomains(input: unknown): string[] {
   if (!Array.isArray(input)) return [];
   const seen = new Set<string>();
   for (const raw of input) {
     if (typeof raw !== 'string') continue;
-    const domain = toRegistrableDomain(raw);
+    const domain = toAllowlistHost(raw);
     if (!domain) continue;
     if (domain.length > MAX_DOMAIN_LENGTH) continue;
     seen.add(domain);

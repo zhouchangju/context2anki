@@ -3,45 +3,57 @@ import {
   isAllowlisted,
   normalizeAllowlistDomains,
   toMatchPatterns,
-  toRegistrableDomain
+  toAllowlistHost
 } from '../src/domain/allowlist';
 
-describe('toRegistrableDomain', () => {
+describe('toAllowlistHost', () => {
   it('collapses subdomains to the registrable domain', () => {
-    expect(toRegistrableDomain('www.reddit.com')).toBe('reddit.com');
-    expect(toRegistrableDomain('old.reddit.com')).toBe('reddit.com');
-    expect(toRegistrableDomain('news.ycombinator.com')).toBe('ycombinator.com');
+    expect(toAllowlistHost('www.reddit.com')).toBe('reddit.com');
+    expect(toAllowlistHost('old.reddit.com')).toBe('reddit.com');
+    expect(toAllowlistHost('news.ycombinator.com')).toBe('ycombinator.com');
   });
 
   it('keeps multi-part suffixes intact', () => {
-    expect(toRegistrableDomain('www.bbc.co.uk')).toBe('bbc.co.uk');
-    expect(toRegistrableDomain('foo.example.co.jp')).toBe('example.co.jp');
+    expect(toAllowlistHost('www.bbc.co.uk')).toBe('bbc.co.uk');
+    expect(toAllowlistHost('foo.example.co.jp')).toBe('example.co.jp');
   });
 
   it('lowercases input and trims whitespace', () => {
-    expect(toRegistrableDomain('  WWW.Reddit.COM  ')).toBe('reddit.com');
+    expect(toAllowlistHost('  WWW.Reddit.COM  ')).toBe('reddit.com');
   });
 
   it('extracts the host when a full URL is passed', () => {
-    expect(toRegistrableDomain('https://old.reddit.com/r/programming')).toBe('reddit.com');
+    expect(toAllowlistHost('https://old.reddit.com/r/programming')).toBe('reddit.com');
   });
 
-  it('rejects empty, non-string, and IP-like inputs', () => {
-    expect(toRegistrableDomain('')).toBeNull();
-    expect(toRegistrableDomain('   ')).toBeNull();
-    expect(toRegistrableDomain('localhost')).toBeNull();
-    expect(toRegistrableDomain('192.168.1.1')).toBeNull();
+  it('keeps loopback hosts verbatim', () => {
+    expect(toAllowlistHost('localhost')).toBe('localhost');
+    expect(toAllowlistHost('  LOCALHOST  ')).toBe('localhost');
+    expect(toAllowlistHost('127.0.0.1')).toBe('127.0.0.1');
+    expect(toAllowlistHost('http://127.0.0.1:3080')).toBe('127.0.0.1');
+  });
+
+  it('rejects empty, non-string, and non-loopback IP inputs', () => {
+    expect(toAllowlistHost('')).toBeNull();
+    expect(toAllowlistHost('   ')).toBeNull();
+    expect(toAllowlistHost('192.168.1.1')).toBeNull();
+    expect(toAllowlistHost('::1')).toBeNull();
   });
 
   it('rejects single-label and invalid hostnames', () => {
-    expect(toRegistrableDomain('notadomain')).toBeNull();
-    expect(toRegistrableDomain('has space.com')).toBeNull();
+    expect(toAllowlistHost('notadomain')).toBeNull();
+    expect(toAllowlistHost('has space.com')).toBeNull();
   });
 });
 
 describe('toMatchPatterns', () => {
   it('produces all-subdomain http(s) match patterns', () => {
     expect(toMatchPatterns(['reddit.com'])).toEqual(['*://*.reddit.com/*']);
+  });
+
+  it('matches loopback hosts exactly', () => {
+    expect(toMatchPatterns(['localhost'])).toEqual(['*://localhost/*']);
+    expect(toMatchPatterns(['127.0.0.1'])).toEqual(['*://127.0.0.1/*']);
   });
 
   it('normalizes and drops invalid entries', () => {
@@ -53,7 +65,7 @@ describe('toMatchPatterns', () => {
 
   it('returns an empty list when no domains resolve', () => {
     expect(toMatchPatterns([])).toEqual([]);
-    expect(toMatchPatterns(['localhost', '192.168.1.1'])).toEqual([]);
+    expect(toMatchPatterns(['192.168.1.1', 'notadomain'])).toEqual([]);
   });
 });
 
@@ -73,6 +85,14 @@ describe('isAllowlisted', () => {
     expect(isAllowlisted('', domains)).toBe(false);
   });
 
+  it('matches loopback entries exactly', () => {
+    expect(isAllowlisted('localhost', ['localhost'])).toBe(true);
+    expect(isAllowlisted('127.0.0.1', ['127.0.0.1'])).toBe(true);
+    expect(isAllowlisted('localhost', ['127.0.0.1'])).toBe(false);
+    expect(isAllowlisted('127.0.0.2', ['127.0.0.1'])).toBe(false);
+    expect(isAllowlisted('example.com', ['localhost'])).toBe(false);
+  });
+
   it('matches even when stored entries carry subdomains', () => {
     expect(isAllowlisted('old.reddit.com', ['www.reddit.com'])).toBe(true);
   });
@@ -82,6 +102,11 @@ describe('normalizeAllowlistDomains', () => {
   it('dedupes and lowercases entries', () => {
     expect(normalizeAllowlistDomains(['Reddit.com', 'reddit.com', 'WWW.bbc.co.uk']))
       .toEqual(['reddit.com', 'bbc.co.uk']);
+  });
+
+  it('keeps loopback entries', () => {
+    expect(normalizeAllowlistDomains(['LocalHost', 'localhost', '127.0.0.1']))
+      .toEqual(['localhost', '127.0.0.1']);
   });
 
   it('drops invalid entries while keeping valid ones', () => {

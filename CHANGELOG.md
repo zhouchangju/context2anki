@@ -6,6 +6,7 @@ uses [Semantic Versioning](https://semver.org/); keep pending changes under
 
 ## Unreleased
 
+- Allow loopback hosts (`localhost`, `127.0.0.1`) in the site allowlist, matched exactly like any other entry, so local web apps (e.g. a dev server on `http://127.0.0.1:3080`) auto-enable page capture without the `/etc/hosts` workaround.
 - Add a site allowlist: whitelisted domains auto-enable page capture on load, so frequently read sites (e.g. Reddit) no longer need a manual toggle each visit. Add domains from the options page or the right-click menu; the first add requests a one-time optional host permission.
 - Add a global keyboard shortcut (`Ctrl+Shift+D` / `⌘+Shift+D` on Mac) to toggle page capture, equivalent to clicking the toolbar icon. Reassignable at `chrome://extensions/shortcuts`.
 - Add a verified DeepSeek API key, balance, and first-connection setup guide.

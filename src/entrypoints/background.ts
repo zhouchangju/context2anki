@@ -10,7 +10,7 @@ import { lookupWord } from '../services/dictionary';
 import { getSettings, saveSettings, withoutSecret } from '../services/storage';
 import { cardDraftSchema, selectionSnapshotSchema } from '../domain/schemas';
 import { isAllowedAnkiUrl } from '../domain/anki';
-import { allowlistOrigins, isAllowlisted, toRegistrableDomain } from '../domain/allowlist';
+import { allowlistOrigins, isAllowlisted, toAllowlistHost } from '../domain/allowlist';
 import { isEnglishWord } from '../domain/text';
 import {
   PublicError,
@@ -207,7 +207,7 @@ async function addCurrentTabToAllowlist(tab: chrome.tabs.Tab): Promise<void> {
   } catch {
     return;
   }
-  const domain = toRegistrableDomain(hostname);
+  const domain = toAllowlistHost(hostname);
   if (!domain) return;
   const settings = await getSettings();
   if (isAllowlisted(hostname, settings.allowlistDomains)) {
