@@ -13,7 +13,7 @@ export const defaultSettings: Settings = {
   azureSpeechRegion: 'eastasia',
   azureSpeechVoice: 'en-US-JennyNeural',
   aiProviderId: 'deepseek',
-  modelId: 'deepseek-v4-flash',
+  modelId: 'deepseek-v4.1-flash-expires-on-0910',
   wordDictionaryId: 'youdao',
   pronunciationProvider: 'youdao',
   ankiUrl: 'http://127.0.0.1:8765',

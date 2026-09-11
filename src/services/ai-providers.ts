@@ -14,7 +14,7 @@ export const aiProviders: readonly AiProviderDefinition[] = [
     name: 'DeepSeek',
     endpoint: 'https://api.deepseek.com/chat/completions',
     permissionOrigin: 'https://api.deepseek.com/*',
-    defaultModelId: 'deepseek-v4-flash'
+    defaultModelId: 'deepseek-v4.1-flash-expires-on-0910'
   },
   {
     id: 'openai',
